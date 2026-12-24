@@ -1,0 +1,11 @@
+{
+  "NERO": {
+    "Controls": {
+      "Title": "NEROCYDE control panel",
+      "Scene": "Scene",
+      "Library": "Creature library",
+      "OpenLibrary": "Open library",
+      "EmptyCreatures": "No creatures from this module in the viewed scene."
+    }
+  }
+}

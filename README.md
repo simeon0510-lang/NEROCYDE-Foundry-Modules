@@ -1,0 +1,29 @@
+# NEROCYDE Foundry Modules
+
+Five independent optional Foundry VTT v14 modules. No custom game system, character sheets, item catalogs, automated rolls, campaign data or world saves are included. The unified Control Panel is optional. Enable only the modules you need in Manage Modules.
+
+| Module | Manifest URL |
+|---|---|
+| NEROCYDE - Upper Weather | [Install manifest](https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-1.json) |
+| NEROCYDE - Scene Audio | [Install manifest](https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-2.json) |
+| NEROCYDE - Surface Library | [Install manifest](https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-surface-library.json) |
+| NEROCYDE - Eldritch Horror | [Install manifest](https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/true-eldritch-horror-entities.json) |
+| NEROCYDE - Control Panel | [Install manifest](https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-3.json) |
+
+## Use
+
+Open **Game Settings → Configure Settings → Module Settings**. Each module registers its own GM menu. Assign or change its shortcut under **Configure Controls**, independently of the unified panel. The Control Panel defaults to Shift+G and can be rebound; all other bindings are initially unassigned to avoid conflicts.
+
+- **Upper Weather**: clouds and moving moonlight per scene.
+- **Scene Audio**: weather ambience and region-specific footsteps; includes default surfaces and attributed sound effects.
+- **Surface Library**: custom named sound sets; optional integration with Scene Audio. Existing world surface settings are read until the new library is edited.
+- **Eldritch Horror**: Woods Fingers, with GM-directed entity controls; damage is adjudicated manually. No character system or rolls.
+- **Control Panel**: shows only installed and enabled providers; creature section is hidden without a provider. Switching between creature libraries is supported through an optional `module.api.creatureLibrary` contract (`id`, `label`, `list(scene)`, `open()`, optional `openEntity(id)`). Only provider-listed entities from the viewed scene are displayed.
+
+## Updating
+
+Use Foundry Package Manager → Add-on Modules → Update. Stable manifests are release assets. When maintaining the repo, increment each changed module's own `version` in `modules/<id>/module.json`, then create a new bundle tag `vX.Y.Z`. CI produces a manifest and ZIP for each module and publishes them on the tagged release. IDs are kept stable for existing world flags.
+
+## Credits
+
+See `LICENSE.txt` for the original software notices and `modules/laplas-module-2/assets/audio/CREDITS.md` for attribution and per-file sound licenses. Custom sounds selected by a GM are never bundled or uploaded.

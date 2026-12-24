@@ -1,0 +1,44 @@
+<form class="standard-form" autocomplete="off">
+  <div class="form-group">
+    <label for="laplas-weather-{{appId}}">{{localize "LAPLAS.Audio.Weather"}}</label>
+    <div class="form-fields">
+      <select id="laplas-weather-{{appId}}" name="weather">
+        {{#each weather}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <button type="button" data-audio-preview="weather">{{localize "LAPLAS.Audio.Listen"}}</button>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="laplas-ground-{{appId}}">{{localize "LAPLAS.Audio.Ground"}}</label>
+    <div class="form-fields">
+      <select id="laplas-ground-{{appId}}" name="ground">
+        {{#each ground}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <button type="button" data-audio-preview="ground">{{localize "LAPLAS.Audio.Listen"}}</button>
+    </div>
+  </div>
+  <section>
+    <h2>{{localize "LAPLAS.Audio.Regions"}}</h2>
+    <p class="notes">{{localize "LAPLAS.Audio.RegionHint"}}</p>
+    {{#each regions}}
+      <div class="form-group">
+        <label for="surface-{{../appId}}-{{id}}">{{name}}</label>
+        <div class="form-fields">
+          <input type="number" step="1" name="priority.{{id}}" value="{{priority}}" title="{{localize 'LAPLAS.Audio.Priority'}}" aria-label="{{localize 'LAPLAS.Audio.Priority'}}">
+          <select id="surface-{{../appId}}-{{id}}" name="surface.{{id}}">
+            {{#each surfaces}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          <button type="button" data-audio-preview="surface.{{id}}">{{localize "LAPLAS.Audio.Listen"}}</button>
+        </div>
+      </div>
+    {{/each}}
+  </section>
+  <div class="form-group">
+    <button type="button" data-audio-inspect>{{localize "LAPLAS.Audio.Inspect"}}</button>
+    <output data-audio-current aria-live="polite"></output>
+  </div>
+  <footer class="sheet-footer">
+    <button type="submit">{{localize "LAPLAS.Audio.Save"}}</button>
+    <button type="button" data-audio-stop>{{localize "LAPLAS.Audio.Stop"}}</button>
+  </footer>
+</form>

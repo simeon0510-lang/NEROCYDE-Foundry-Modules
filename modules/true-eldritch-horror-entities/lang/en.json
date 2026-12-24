@@ -1,0 +1,30 @@
+{
+  "Eldritch": {
+    "WoodsFingers": {
+      "Spawn": "Place Woods Fingers",
+      "Entity": "Entity",
+      "Reach": "Reach",
+      "Point": "Pick a point",
+      "TargetHint": "Target a token (T) or pick a point. If the claw reaches a token, it stuns and holds that target. The GM adjudicates damage.",
+      "Extend": "Extend claw",
+      "Ambush": "Set ambush",
+      "AmbushHint": "Waits for a target in reach. Walls block attacks. Once freed, a struck target must leave and reenter reach to be struck again.",
+      "Strike": "Strike",
+      "Hide": "Lurk",
+      "Sever": "Sever finger",
+      "Release": "Release finger",
+      "NoGrip": "The finger is not holding a target.",
+      "AlreadyGripping": "The finger is holding a target. Sever it or order it to lurk.",
+      "Stunned": "The character is stunned and held by Woods Fingers.",
+      "ClickMap": "Click a point on the map. Escape cancels.",
+      "NeedTarget": "Pick a point or target exactly one token.",
+      "OutOfReach": "The target is beyond the claw's reach.",
+      "PointSet": "Point selected.",
+      "Description": "Lurks in shadow and extends a claw to strike."
+    },
+    "Library": {
+      "Title": "Eldritch Horror",
+      "Back": "Back to list"
+    }
+  }
+}

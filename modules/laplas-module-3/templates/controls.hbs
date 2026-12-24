@@ -1,0 +1,18 @@
+<div class="standard-form">
+  {{#if scenes.length}}
+  <select data-nero-scene aria-label="{{localize 'NERO.Controls.Scene'}}">
+    {{#each scenes}}<option value="{{id}}" {{#if viewed}}selected{{/if}}>{{name}}</option>{{/each}}
+  </select>
+  {{/if}}
+  {{#if weather}}<button type="button" data-action="weather">{{localize "NERO.Weather.Title"}}</button>{{/if}}
+  {{#if audio}}<button type="button" data-action="audio">{{localize "LAPLAS.Audio.Title"}}</button>{{/if}}
+  {{#if surface}}<button type="button" data-action="library">{{localize "NEROSurface.Title"}}</button>{{/if}}
+  {{#if hasLibraries}}
+    <hr>
+    {{#if hasMultiple}}<select data-nero-library aria-label="{{localize 'NERO.Controls.Library'}}">{{#each libraries}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}</select>{{/if}}
+    <h3>{{localize libraryLabel}}</h3>
+    <button type="button" data-action="creatures"><i class="fa-solid fa-book"></i> {{localize "NERO.Controls.OpenLibrary"}}</button>
+    {{#if viewedScene}}<p class="hint">{{viewedScene}}</p>{{/if}}
+    {{#each creatures}}<button type="button" data-action="entity" data-entity="{{id}}">{{name}}</button>{{else}}<p class="hint">{{localize "NERO.Controls.EmptyCreatures"}}</p>{{/each}}
+  {{/if}}
+</div>

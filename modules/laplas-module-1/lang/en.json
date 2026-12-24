@@ -1,0 +1,29 @@
+{
+  "NERO": {
+    "Weather": {
+      "Title": "Upper weather",
+      "Enabled": "Enable on this scene",
+      "Clouds": "Moving cloud shadow",
+      "CloudTab": "Clouds",
+      "Moon": "Moonlight opening",
+      "EnableMoon": "Enable moonlight opening",
+      "MoonColor": "Beam color",
+      "MoonCount": "Beam count",
+      "MoonSize": "Beam size, %",
+      "MoonInterval": "Time between beams, s",
+      "MoonDuration": "Beam duration, s",
+      "MoonTimingHint": "Duration includes fade-in and fade-out. At the beam limit, the next beam waits for a slot to open.",
+      "Shade": "Shadow depth, %",
+      "Softness": "Shadow edge softness, %",
+      "CloudCount": "Cloud count",
+      "MinCloudSize": "Minimum size, %",
+      "MaxCloudSize": "Maximum size, %",
+      "Light": "Moonlight strength, %",
+      "TokenLight": "Token moonlight brightness, %",
+      "Cycle": "Cloud pass, seconds",
+      "Direction": "Travel direction",
+      "DirectionHint": "0° is right, 45° is diagonally down and right, and 90° is down.",
+      "Save": "Save"
+    }
+  }
+}

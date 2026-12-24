@@ -1,0 +1,47 @@
+<form class="standard-form">
+  <h3>{{scene}}</h3>
+  <label class="checkbox"><input type="checkbox" name="enabled" {{checked sky.enabled}}> {{localize "NERO.Weather.Enabled"}}</label>
+  <nav class="tabs sky-tabs">
+    <button type="button" class="item" data-tab="clouds"><i class="fa-solid fa-cloud"></i> {{localize "NERO.Weather.CloudTab"}}</button>
+    <button type="button" class="item" data-tab="moon"><i class="fa-solid fa-moon"></i> {{localize "NERO.Weather.Moon"}}</button>
+  </nav>
+  <div class="sky-effects">
+    <section class="tab" data-tab="clouds">
+      <fieldset>
+        <legend><i class="fa-solid fa-cloud"></i> {{localize "NERO.Weather.CloudTab"}}</legend>
+        <label class="checkbox"><input type="checkbox" name="clouds" {{checked sky.clouds}}> {{localize "NERO.Weather.Clouds"}}</label>
+        {{#each cloudSliders}}
+        <div class="form-group">
+          <label for="sky-{{name}}">{{localize label}}</label>
+          <div class="form-fields">
+            <input id="sky-{{name}}" type="range" name="{{name}}" min="{{min}}" max="{{max}}" value="{{value}}" data-sky-slider>
+            <output for="sky-{{name}}" data-sky-value="{{name}}">{{value}}{{unit}}</output>
+          </div>
+          {{#if hint}}<p class="hint">{{localize hint}}</p>{{/if}}
+        </div>
+        {{/each}}
+      </fieldset>
+    </section>
+    <section class="tab" data-tab="moon">
+      <fieldset>
+        <legend><i class="fa-solid fa-moon"></i> {{localize "NERO.Weather.Moon"}}</legend>
+        <label class="checkbox"><input type="checkbox" name="moon" {{checked sky.moon}}> {{localize "NERO.Weather.EnableMoon"}}</label>
+        <div class="form-group">
+          <label for="sky-moon-color">{{localize "NERO.Weather.MoonColor"}}</label>
+          <input id="sky-moon-color" type="color" name="moonColor" value="{{sky.moonColor}}">
+        </div>
+        {{#each moonSliders}}
+        <div class="form-group">
+          <label for="sky-{{name}}">{{localize label}}</label>
+          <div class="form-fields">
+            <input id="sky-{{name}}" type="range" name="{{name}}" min="{{min}}" max="{{max}}" value="{{value}}" data-sky-slider>
+            <output for="sky-{{name}}" data-sky-value="{{name}}">{{value}}{{unit}}</output>
+          </div>
+        </div>
+        {{/each}}
+        <p class="hint">{{localize "NERO.Weather.MoonTimingHint"}}</p>
+      </fieldset>
+    </section>
+  </div>
+  <button type="submit"><i class="fa-solid fa-floppy-disk"></i> {{localize "NERO.Weather.Save"}}</button>
+</form>

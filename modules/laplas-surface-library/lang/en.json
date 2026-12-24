@@ -1,0 +1,11 @@
+{
+  "NEROSurface": {
+    "Save": "Save",
+    "InvalidSurface": "Enter a name and at least one audio file path.",
+    "AddSurface": "Add a surface",
+    "SurfaceFiles": "Step files, one path per line",
+    "SurfaceName": "Surface name",
+    "PickAudio": "Choose file",
+    "Title": "Surface library"
+  }
+}

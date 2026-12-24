@@ -1,0 +1,18 @@
+<div class="standard-form">
+  {{#if monster}}
+    <button type="button" data-action="browse">
+      <i class="fa-solid fa-arrow-left"></i> {{localize "Eldritch.Library.Back"}}
+    </button>
+    <h3>{{monster.name}}</h3>
+    {{> (lookup monster "template")}}
+  {{else}}
+    {{#each monsters}}
+      <div>
+        <button type="button" data-action="selectMonster" data-monster="{{id}}">
+          <i class="fa-solid fa-paw"></i> {{name}}
+        </button>
+        <p class="hint">{{localize description}}</p>
+      </div>
+    {{/each}}
+  {{/if}}
+</div>

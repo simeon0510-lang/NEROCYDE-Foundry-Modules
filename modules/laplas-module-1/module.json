@@ -1,0 +1,28 @@
+{
+  "id": "laplas-module-1",
+  "title": "NEROCYDE - Upper Weather",
+  "description": "Scene clouds and moonlight, independent of the game system.",
+  "version": "0.3.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/immersive-weather.mjs"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "ru",
+      "name": "Русский",
+      "path": "lang/ru.json"
+    }
+  ],
+  "url": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules",
+  "manifest": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-1.json",
+  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-1.zip"
+}

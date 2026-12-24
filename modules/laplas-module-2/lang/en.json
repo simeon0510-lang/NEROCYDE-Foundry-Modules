@@ -1,0 +1,36 @@
+{
+  "LAPLAS": {
+    "Audio": {
+      "Title": "Scene audio",
+      "Weather": "Weather",
+      "Ground": "Surface outside regions",
+      "Regions": "Surface regions",
+      "RegionHint": "Draw zones with the Regions tool and open this window. Where zones overlap, the higher priority surface plays.",
+      "Priority": "Region priority",
+      "Listen": "Preview",
+      "Stop": "Stop preview",
+      "Save": "Save",
+      "Saved": "Scene audio saved.",
+      "Inspect": "Surface beneath token",
+      "SelectToken": "Select a token on this scene.",
+      "PreviewError": "Unable to play the recording.",
+      "auto": "Follow scene weather",
+      "off": "Weather sound off",
+      "rain": "Rain",
+      "downpour": "Downpour",
+      "earth": "Earth",
+      "grass": "Grass",
+      "mud": "Mud",
+      "water": "Shallow water",
+      "snow": "Snow",
+      "silent": "Silent footsteps",
+      "inherit": "Scene surface",
+      "Library": "Surface library",
+      "InvalidSurface": "Enter a name and at least one audio file path.",
+      "AddSurface": "Add a surface",
+      "SurfaceFiles": "Step files, one path per line",
+      "SurfaceName": "Surface name",
+      "PickAudio": "Choose file"
+    }
+  }
+}

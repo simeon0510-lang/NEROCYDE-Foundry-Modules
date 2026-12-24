@@ -1,0 +1,8 @@
+<div class="standard-form">
+  <button type="button" data-action="surfaceEdit" data-surface-edit="">{{localize "NEROSurface.AddSurface"}}</button>
+  <ul>
+    {{#each surfaces}}
+      <li><button type="button" data-action="surfaceEdit" data-surface-edit="{{id}}">{{name}}</button></li>
+    {{/each}}
+  </ul>
+</div>
