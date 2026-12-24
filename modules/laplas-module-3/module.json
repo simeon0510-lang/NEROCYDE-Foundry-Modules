@@ -2,7 +2,7 @@
   "id": "laplas-module-3",
   "title": "NEROCYDE - Control Panel",
   "description": "Optional unified launcher for active NEROCYDE modules.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -22,26 +22,6 @@
       "path": "lang/ru.json"
     }
   ],
-  "relationships": {
-    "recommends": [
-      {
-        "id": "laplas-module-1",
-        "type": "module"
-      },
-      {
-        "id": "laplas-module-2",
-        "type": "module"
-      },
-      {
-        "id": "laplas-surface-library",
-        "type": "module"
-      },
-      {
-        "id": "true-eldritch-horror-entities",
-        "type": "module"
-      }
-    ]
-  },
   "url": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules",
   "manifest": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-3.json",
   "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-3.zip"

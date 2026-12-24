@@ -1,6 +1,6 @@
 # NEROCYDE Foundry Modules
 
-Five independent optional Foundry VTT v14 modules. No custom game system, character sheets, item catalogs, automated rolls, campaign data or world saves are included. The unified Control Panel is optional. Enable only the modules you need in Manage Modules.
+Five independent optional Foundry VTT v14 modules. No custom game system, character sheets, item catalogs, automated rolls, campaign data or world saves are included. The unified Control Panel is optional. Enable only the modules you need in Manage Modules. Each manifest installs only its own module; there are no required or recommended dependency downloads.
 
 | Module | Manifest URL |
 |---|---|
