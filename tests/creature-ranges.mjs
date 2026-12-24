@@ -3,7 +3,7 @@ const hooks = new Map(); globalThis.Hooks = { once() {}, on(name,fn) { hooks.set
 Math.clamp ??= (v,a,b) => Math.min(b,Math.max(a,v));
 const scene = { grid: { size: 100, distance: 2 }, tokens: { contents: [], get(id) { return this.contents.find(t=>t.id === id); } } };
 const id = "true-eldritch-horror-entities";
-const token = (id,x,y,flag={}) => ({ id, parent: scene, level: "one", hidden: false, flags: flag, object: { center: {x,y}, bounds: {contains:()=>true}, checkCollision:()=>false }, getCenterPoint(){return this.object.center;}, async setFlag(ns,key,value){const prev=this.flags[ns]?.[key]??{};this.flags[ns]??={}; this.flags[ns][key]={...prev,...value,motion:value.motion?{...prev.motion,...value.motion}:prev.motion};return this;}});
+const token = (id,x,y,flag={}) => ({ id, parent: scene, level: "one", hidden: false, flags: flag, object: { center: {x,y}, bounds: {contains:()=>true}, checkCollision:()=>false }, getCenterPoint(){return this.object.center;}, async update(patch) { for(const [key,value] of Object.entries(patch)){const keys=key.split(".");let here=this;for(const k of keys.slice(0,-1))here=here[k]??={};here[keys.at(-1)]=value;}return this;},async setFlag(ns,key,value){const prev=this.flags[ns]?.[key]??{};this.flags[ns]??={}; this.flags[ns][key]={...prev,...value,motion:value.motion?{...prev.motion,...value.motion}:prev.motion};return this;}});
 const source = token("source",100,100,{[id]:{woodsFingers:{reach:4}}});
 const boundary = token("edge",300,100), outside = token("outside",300.01,100), anotherLevel = token("upstairs",100,100,{[id]:{woodsFingers:{reach:10}}});anotherLevel.level="two";
 scene.tokens.contents=[source,boundary,outside,anotherLevel];

@@ -21,12 +21,16 @@
       "OutOfReach": "The target is beyond the claw's reach.",
       "PointSet": "Point selected.",
       "Description": "Lurks in shadow and extends a claw to strike.",
-      "SaveReach": "Apply radii",
+      "SaveReach": "Save settings",
       "Blocked": "The path is blocked.",
       "InnerReach": "Contact radius",
       "WaitOutside": "Warn in outer zone",
       "ZoneHint": "Red: instant stun. Amber: extended finger waits. If warning is disabled, the entire outer radius stuns immediately. Ambush must be armed.",
-      "VisibleWhileWaiting": "Is visible while waiting"
+      "VisibleWhileWaiting": "Is visible while waiting",
+      "SettingsAutoSave": "Changes save automatically.",
+      "SavingSettings": "Saving settings…",
+      "SettingsSaved": "Settings saved.",
+      "SettingsFailed": "Unable to save settings."
     },
     "Library": {
       "Title": "Eldritch Horror",

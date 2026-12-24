@@ -1,3 +1,4 @@
+import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
 import { contactSettings, movementContact } from "./contact-zones.mjs";
 import { installEntityDoubleClick, installEntitySelectionGuard } from "./entity-interaction.mjs";
@@ -327,7 +328,7 @@ function bindReleasePicker() {
       if (!grip) continue;
       event.preventDefault();
       event.stopImmediatePropagation();
-      void severGrip(token, grip).catch(error => console.error(`${TITLE} release`, error));
+      void withEntityOperation(token, () => severGrip(token, grip)).catch(error => console.error(`${TITLE} release`, error));
       break;
     }
   }, { capture: true, signal: releasePicker.signal });
@@ -376,8 +377,9 @@ async function spawnAt(point) {
 }
 
 function setMotion(token, reach, mode, from, to, duration, { armed = false, spent = [], targetId = null, capturePoint = null, settings = {} } = {}) {
-  return token.setFlag(ID, "woodsFingers", {
-    ...settings, reach, armed, spent, motion: { mode, from, to, duration, targetId, capturePoint, start: now(), finishesAt: Date.now() + duration }
+  // Animation never rewrites radius/visibility. Only a settings operation supplies those fields.
+  return writeEntityFields(token, ID, {
+    ...settings, armed, spent, motion: { mode, from, to, duration, targetId, capturePoint, start: now(), finishesAt: Date.now() + duration }
   });
 }
 
@@ -470,7 +472,7 @@ async function advanceAmbush(token, state) {
       if (!spent.includes(target.id)) spent.push(target.id);
       return setMotion(token, reach, "grip", motion.to, motion.to, 0, { armed, spent, targetId: target.id });
     }
-    return token.setFlag(ID, "woodsFingers", { spent, motion: { targetId: null } });
+    return writeEntityFields(token, ID, { spent, "motion.targetId": null });
   }
   if (motion.mode === "grip") {
     if (!eligibleWithinReach(token, target, reach)) return setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent });
@@ -497,7 +499,7 @@ async function advanceAmbush(token, state) {
       return setMotion(token, reach, "ambush", currentVector(state), ORIGIN, RETRACT_DURATION, { armed, spent });
     }
   }
-  if (spent.length !== priorSpent.length) await token.setFlag(ID, "woodsFingers", { spent });
+  if (spent.length !== priorSpent.length) await writeEntityFields(token, ID, { spent });
 }
 function checkAmbush(token) {
   const state = stateOf(token);
@@ -505,7 +507,7 @@ function checkAmbush(token) {
   const { mode, targetId } = state.motion;
   if (!isArmed(state) && !state.spent?.length && mode !== "grip" && !targetId) return;
   pendingAmbushes.add(token);
-  void advanceAmbush(token, state).catch(error => console.error(`${TITLE} ambush`, error)).finally(() => {
+  void withEntityOperation(token, () => { const fresh = stateOf(token); if (fresh?.motion && token.parent === canvas.scene) return advanceAmbush(token, fresh); }).catch(error => console.error(`${TITLE} ambush`, error)).finally(() => {
     pendingAmbushes.delete(token);
     if (queuedContacts.has(token) && isArmed(stateOf(token)) && !["capture","grip"].includes(stateOf(token)?.motion?.mode)) checkAmbush(token);
     else if (queuedContacts.has(token)) queuedContacts.delete(token);
@@ -529,12 +531,15 @@ function queueMovementContact(target, movement) {
 Hooks.on("moveToken", queueMovementContact);
 
 async function command(token, mode, reach) {
+  return withEntityOperation(token, () => runCommand(token, mode, reach));
+}
+async function runCommand(token, mode, reach) {
   const state = stateOf(token);
   if (!game.user.isGM || token?.parent !== canvas.scene || !state) return;
   if (mode === "sever" && !["grip", "capture"].includes(state.motion?.mode)) return ui.notifications.warn(localize("NoGrip"));
   if (mode === "sever") return severGrip(token, gripOf(token));
   if (["grip", "capture"].includes(state.motion?.mode) && mode !== "hide" && mode !== "sever") return ui.notifications.warn(localize("AlreadyGripping"));
-  reach = reachOf({ reach });
+  reach = readReachForCommand(state, reach);
   const from = clampVector(currentVector(state), reachInPixels(token, reach));
   const spent = state.spent ?? [];
   const armed = mode === "ambush";
@@ -565,27 +570,34 @@ async function command(token, mode, reach) {
       if (!clearPath(token, origin, target)) return ui.notifications.warn(localize("Blocked"));
     }
   }
-  await setMotion(token, reach, mode, from, to, duration, { armed, spent, targetId });
+  await setMotion(token, reach, mode, from, to, duration, { armed, spent, targetId, settings: reach === reachOf(state) ? {} : { reach, innerReach: settingsOf({ ...state, reach }).innerReach } });
 }
 
+function readReachForCommand(state, value) { return Number.isFinite(value) ? reachOf({reach:value}) : reachOf(state); }
 async function applyReach(token, value, innerReach, waitOutside, visibleWhileWaiting) {
+  return withEntityOperation(token, () => applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting));
+}
+async function applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting) {
   const state = stateOf(token);
   if (!game.user.isGM || token?.parent !== canvas.scene || !state) return false;
-  const requested = { ...state, reach: value };
-  if (innerReach !== undefined) requested.innerReach = innerReach;
+  const requested = { ...state };
+  if (Number.isFinite(value)) requested.reach = value;
+  if (Number.isFinite(innerReach)) requested.innerReach = innerReach;
   if (waitOutside !== undefined) requested.waitOutside = waitOutside;
   if (visibleWhileWaiting !== undefined) requested.visibleWhileWaiting = visibleWhileWaiting;
   const { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, contactReach } = settingsOf(requested);
-  const settings = { innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible };
+  const settings = { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible };
   const motion = state.motion;
+  const unchanged = Object.entries(settings).every(([key, val]) => state[key] === val);
+  if (unchanged) return true;
   queuedContacts.delete(token);
-  if (!motion) { await token.setFlag(ID, "woodsFingers", { reach, ...settings }); return true; }
+  if (!motion) { await writeEntityFields(token, ID, settings); return true; }
   const target = token.parent.tokens.get(motion.targetId), radius = reachInPixels(token, reach);
   const limit = motion.mode === "capture" ? contactReach : reach;
   if (Math.hypot(motion.to?.x ?? 0, motion.to?.y ?? 0) > radius || (motion.targetId && !eligibleWithinReach(token, target, limit))) {
     const { spent = [] } = state; const armed = isArmed(state);
     await setMotion(token, reach, armed ? "ambush" : "hide", clampVector(currentVector(state), radius), ORIGIN, RETRACT_DURATION, { armed, spent, settings });
-  } else await token.setFlag(ID, "woodsFingers", { reach, ...settings });
+  } else await writeEntityFields(token, ID, settings);
   return true;
 }
 function isStunned(token) {
@@ -651,14 +663,13 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         return this.render();
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
-      saveReach: async function () { const entity = canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value); const reach = this.element.querySelector("[name=reach]")?.valueAsNumber; const inner = this.element.querySelector("[name=innerReach]")?.valueAsNumber; const wait = this.element.querySelector("[name=waitOutside]")?.checked; const visible = this.element.querySelector("[name=visibleWhileWaiting]")?.checked; await applyReach(entity, reach, inner, wait, visible); return this.render(); },
+      saveReach: function () { return this.saveFormSettings(); },
       spawn: function () { pickPoint(async point => { this.selected = (await spawnAt(point))?.id; this.render(); }); },
       point: function () { pickPoint(point => { selectedPoint = point; ui.notifications.info(localize("PointSet")); }); },
-      command: function (_event, target) {
-        const current = this.element.querySelector("[name=entity]")?.value;
-        const reach = this.element.querySelector("[name=reach]")?.valueAsNumber;
-        this.selected = current;
-        return command(canvas.scene?.tokens.get(current), target.dataset.mode, Math.clamp(reach || REACH, 0.5, 50));
+      command: async function (_event, target) {
+        const token = canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value);
+        if (!token || !await this.saveFormSettings(token)) return false;
+        return command(token, target.dataset.mode, reachOf(stateOf(token)));
       }
     }
   };
@@ -673,6 +684,8 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.monster) return { monsters, rangesVisible: creatureRadiiVisible() };
     const entities = (canvas.scene?.tokens.contents ?? []).filter(token => this.monster.matches(token));
     const selected = entities.find(token => token.id === this.selected) ?? entities[0];
+    this.selected = selected?.id;
+    await waitForEntity(selected);
     return {
       monster: this.monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
@@ -681,20 +694,51 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
+  settingsRevision = 0;
+  setSaveStatus(key) {
+    const status = this.element?.querySelector("[data-settings-status]");
+    if (status) status.textContent = localize(key);
+  }
+  async saveFormSettings(token = canvas.scene?.tokens.get(this.element?.querySelector("[name=entity]")?.value)) {
+    if (!game.user.isGM || !token || !stateOf(token)) return false;
+    const revision = ++this.settingsRevision;
+    const values = readSettingsForm(this.element);
+    this.setSaveStatus("SavingSettings");
+    try {
+      const saved = await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
+      if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token.id) {
+        writeSettingsForm(this.element, settingsOf(stateOf(token)));
+        this.setSaveStatus(saved ? "SettingsSaved" : "SettingsFailed");
+      }
+      return saved;
+    } catch (error) {
+      console.error(`${TITLE} settings`, error);
+      if (revision === this.settingsRevision) this.setSaveStatus("SettingsFailed");
+      ui.notifications.error(localize("SettingsFailed"));
+      return false;
+    }
+  }
   async _onRender(context, options) {
     await super._onRender(context, options);
-    this.element.querySelector("[name=entity]")?.addEventListener("change", event => {
+    this.element.querySelector("[name=entity]")?.addEventListener("change", async event => {
       this.selected = event.currentTarget.value;
-      const settings = settingsOf(stateOf(canvas.scene.tokens.get(this.selected)));
-      this.element.querySelector("[name=reach]").value = settings.reach;
-      this.element.querySelector("[name=innerReach]").value = settings.innerReach;
-      this.element.querySelector("[name=waitOutside]").checked = settings.waitOutside;
-      this.element.querySelector("[name=visibleWhileWaiting]").checked = settings.visibleWhileWaiting;
+      const revision = ++this.settingsRevision;
+      const token = canvas.scene?.tokens.get(this.selected);
+      writeSettingsForm(this.element, settingsOf(stateOf(token)));
+      await waitForEntity(token);
+      if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token?.id) {
+        writeSettingsForm(this.element, settingsOf(stateOf(token)));
+        this.setSaveStatus("SettingsSaved");
+      }
     });
+    for (const field of SETTING_FIELDS) {
+      this.element.querySelector(`[name="${field}"]`)?.addEventListener("change", () => { void this.saveFormSettings(); });
+    }
   }
 
   async _onClose(options) {
     pointPicker?.abort();
+    ++this.settingsRevision;
     this.monster = null;
     return super._onClose(options);
   }
@@ -712,6 +756,7 @@ function openEntity(id) {
   if (!monster) return false;
   pointPicker?.abort();
   panel ??= new MonsterLibrary();
+  ++panel.settingsRevision;
   panel.monster = monster;
   panel.selected = id;
   panel.render({ force: true });
