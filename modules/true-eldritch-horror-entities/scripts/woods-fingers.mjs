@@ -1,3 +1,4 @@
+import { makeUnifiedFinger, continuousSpine, continuousSilhouette } from "./finger-mesh.mjs";
 import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
 import { contactSettings, movementContact, waitingArtworkVisible } from "./contact-zones.mjs";
@@ -77,7 +78,9 @@ async function loadArt() {
   const parts = ["shadow", "shaft", "tip"];
   if (!parts.every(part => typeof paths[part] === "string" && paths[part])) return null;
   const textures = await Promise.all(parts.map(part => PIXI.Assets.load(`${root}/${paths[part]}`)));
-  return Object.fromEntries(parts.map((part, index) => [part, textures[index]]));
+  const [shadow, shaft, tip] = textures;
+  try { return { shadow, ...(makeUnifiedFinger(shaft, tip) ?? {}) }; }
+  catch (error) { console.warn(`${TITLE} continuous artwork`, error); return { shadow }; }
 }
 
 function shape(texture) {
@@ -113,9 +116,8 @@ function buildVisual(token) {
   arm.name = `${TITLE} · ${token.id}`;
   arm.eventMode = "none";
   arm.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
-  const spine = Array.from({ length: 10 }, () => new PIXI.Point());
-  const shaft = arm.addChild(art ? new PIXI.SimpleRope(art.shaft, spine) : new PIXI.Graphics());
-  const tip = arm.addChild(shape(art?.tip));
+  const spine = Array.from({ length: 49 }, () => new PIXI.Point());
+  const shaft = arm.addChild(art?.finger ? new PIXI.SimpleRope(art.finger, spine) : new PIXI.Graphics());
   const grid = token.parent.grid.size;
   const badge = PIXI.Sprite.from("icons/svg/daze.svg");
   badge.name = `${TITLE} stun · ${token.id}`;
@@ -124,11 +126,10 @@ function buildVisual(token) {
   badge.anchor.set(0.5);
   badge.width = badge.height = grid * 0.29;
   badge.sortLayer = arm.sortLayer + 1;
-  if (art) {
+  if (art?.shadow) {
     shadow.anchor.set(0.5);
     shadow.width = grid * 0.72;
     shadow.height = shadow.width * art.shadow.height / art.shadow.width;
-    tip.anchor.set(1, 0.5);
   } else {
     for (const [radius, opacity] of [[0.35, 0.12], [0.29, 0.20], [0.22, 0.36]]) {
       shadow.beginFill(0x040608, opacity)
@@ -138,7 +139,7 @@ function buildVisual(token) {
   canvas.primary.addChild(shadow, arm, badge);
   const releaseButton = game.user.isGM ? buildReleaseButton(token) : null;
   canvas.primary.sortDirty = true;
-  return { arm, shadow, shaft, tip, spine, badge, releaseButton };
+  return { arm, shadow, shaft, spine, badge, releaseButton };
 }
 
 function armElevation(token, x, y, vector, margin) {
@@ -162,7 +163,7 @@ function updateVisual(token, visual) {
   const state = stateOf(token);
   const progress = motionProgress(state.motion);
   const vector = clampVector(currentVector(state, progress), radiusInPixels(token, reachOf(state)));
-  const { arm, shadow, shaft, tip, spine, badge, releaseButton } = visual;
+  const { arm, shadow, shaft, spine, badge, releaseButton } = visual;
   const grid = token.parent.grid.size;
   const { x, y } = tokenCenter(token);
   updateStrikeSound(state.motion, visual);
@@ -200,8 +201,7 @@ function updateVisual(token, visual) {
   if (!arm.visible) return;
 
   const thickness = grid * 0.115 * (0.45 + emergence * 0.55);
-  const tipWidth = Math.min(length, grid * 0.37);
-  const shaftLength = length - tipWidth * 0.79;
+  const tipWidth = Math.min(length * 0.65, grid * 0.37);
   const elapsed = progress * (state.motion?.duration ?? 0);
   const bend = fingerBend(state.motion?.mode, length, grid, elapsed, WINDUP, IMPACT);
   arm.position.set(x, y);
@@ -215,32 +215,14 @@ function updateVisual(token, visual) {
   if (visual.drawnLength === length && visual.bend === bend) return;
   visual.drawnLength = length;
   visual.bend = bend;
-  tip.position.set(length, 0);
-  tip.rotation = Math.atan2(-4 * bend, length);
+  const scale = art?.finger ? thickness / art.finger.height : 1;
+  const points = continuousSpine(length, bend, tipWidth, art?.seamU ?? 0.75, spine.length);
+  for (const [i, point] of spine.entries()) point.set(points[i].x / scale, points[i].y / scale);
+  if (art?.finger) { shaft.scale.set(scale); return; }
+  shaft.clear().beginFill(0x292625).drawPolygon(continuousSilhouette(points, thickness)).endFill();
+  shaft.lineStyle(Math.max(1, thickness * 0.18), 0x81796e, 0.55).moveTo(points[0].x, points[0].y-thickness*0.22);
+  for (const point of points.slice(1)) shaft.lineTo(point.x,point.y-thickness*0.22);
 
-  const scale = art ? thickness / art.shaft.height : 1;
-  for (const [index, point] of spine.entries()) {
-    const x = shaftLength * index / (spine.length - 1);
-    const fraction = x / length;
-    point.set(x / scale, 4 * bend * fraction * (1 - fraction) / scale);
-  }
-
-  if (art) {
-    shaft.scale.set(scale);
-    tip.width = tipWidth;
-    tip.height = tipWidth * art.tip.height / art.tip.width;
-    return;
-  }
-  shaft.clear().lineStyle(thickness, 0x201c1a).moveTo(0, 0);
-  for (const point of spine) shaft.lineTo(point.x, point.y);
-  shaft.lineStyle(thickness * 0.18, 0x6d5f55, 0.52).moveTo(0, -thickness * 0.22);
-  for (const point of spine) shaft.lineTo(point.x, point.y - thickness * 0.22);
-  tip.pivot.x = tipWidth * 0.88;
-  tip.clear().beginFill(0x292625)
-    .drawPolygon([-tipWidth*0.20,-thickness*0.42,tipWidth*0.21,-thickness*0.48,
-      tipWidth*0.88,-thickness*0.02,tipWidth*0.27,thickness*0.31,-tipWidth*0.20,thickness*0.27]).endFill();
-  tip.lineStyle(Math.max(1, grid*0.012), 0x81796e, 0.71)
-    .moveTo(tipWidth*0.13,-thickness*0.34).lineTo(tipWidth*0.83,-thickness*0.05);
 }
 
 function tick() {
