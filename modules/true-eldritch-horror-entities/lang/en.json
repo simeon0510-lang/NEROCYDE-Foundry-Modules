@@ -3,12 +3,12 @@
     "WoodsFingers": {
       "Spawn": "Place Woods Fingers",
       "Entity": "Entity",
-      "Reach": "Reach",
+      "Reach": "Outer radius",
       "Point": "Pick a point",
       "TargetHint": "Target a token (T) or pick a point. If the claw reaches a token, it stuns and holds that target. The GM adjudicates damage.",
       "Extend": "Extend claw",
       "Ambush": "Set ambush",
-      "AmbushHint": "Waits for a target in reach. Walls block attacks. Once freed, a struck target must leave and reenter reach to be struck again.",
+      "AmbushHint": "Arms the two zones. Targets crossing the contact radius are stunned immediately; walls still block the creature.",
       "Strike": "Strike",
       "Hide": "Lurk",
       "Sever": "Sever finger",
@@ -21,8 +21,12 @@
       "OutOfReach": "The target is beyond the claw's reach.",
       "PointSet": "Point selected.",
       "Description": "Lurks in shadow and extends a claw to strike.",
-      "SaveReach": "Apply radius",
-      "Blocked": "The path is blocked."
+      "SaveReach": "Apply radii",
+      "Blocked": "The path is blocked.",
+      "InnerReach": "Contact radius",
+      "WaitOutside": "Warn in outer zone",
+      "ZoneHint": "Red: instant stun. Amber: extended finger waits. If warning is disabled, the entire outer radius stuns immediately. Ambush must be armed.",
+      "VisibleWhileWaiting": "Is visible while waiting"
     },
     "Library": {
       "Title": "Eldritch Horror",

@@ -1,4 +1,5 @@
-import { installEntityDoubleClick } from "./entity-interaction.mjs";
+import { contactSettings, movementContact } from "./contact-zones.mjs";
+import { installEntityDoubleClick, installEntitySelectionGuard } from "./entity-interaction.mjs";
 import { radiusInPixels, tokenCenter, insideCircle, withinCreatureReach, clampVector, registerRangeProvider, toggleCreatureRadii, creatureRadiiVisible } from "./creature-ranges.mjs";
 
 const ID = "true-eldritch-horror-entities";
@@ -21,6 +22,9 @@ const ORIGIN = Object.freeze({ x: 0, y: 0 });
 const instances = new Map();
 const pendingAmbushes = new Set();
 const pendingSevers = new Set();
+const queuedContacts = new Map();
+const captureStops = new Set();
+const pendingCaptures = new Map();
 let nextAmbushCheck = 0;
 let visualScene;
 let art;
@@ -32,8 +36,13 @@ let selectedPoint;
 
 const now = () => game.time.serverTime ?? Date.now();
 const stateOf = token => token?.flags?.[ID]?.woodsFingers;
-const reachOf = state => Number.isFinite(Number(state?.reach)) && Number(state.reach) > 0 ? Math.min(50, Math.max(0.5, Number(state.reach))) : REACH;
-registerRangeProvider("woods-fingers", token => { const state = stateOf(token); return state ? { reach: reachOf(state), color: 0xe79b73 } : null; });
+const settingsOf = state => contactSettings(state, REACH);
+const reachOf = state => settingsOf(state).reach;
+registerRangeProvider("woods-fingers", token => {
+  const state = stateOf(token); if (!state) return null;
+  const { reach, contactReach, waitOutside } = settingsOf(state);
+  return { zones: [...(waitOutside && contactReach < reach ? [{ reach, color: 0xe7b55a, kind: "warning" }] : []), { reach: contactReach, color: 0xe65a65, kind: "contact" }] };
+});
 const localize = key => game.i18n.localize(`${LABEL}.${key}`);
 const interpolate = (from, to, p) => ({ x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p });
 const ease = p => p * p * (3 - 2 * p);
@@ -46,14 +55,14 @@ function motionProgress(motion) {
 function currentVector(state, progress = motionProgress(state.motion)) {
   const { motion } = state;
   if (!motion) return ORIGIN;
-  if (motion.mode !== "strike") return interpolate(motion.from, motion.to, ease(progress));
+  if (motion.mode !== "strike" && motion.mode !== "capture") return interpolate(motion.from, motion.to, ease(progress));
   const elapsed = progress * motion.duration;
   const windup = interpolate(ORIGIN, motion.to, 0.24);
   if (elapsed < WINDUP && progress < 1) return interpolate(motion.from, windup, ease(elapsed / WINDUP));
   if (elapsed < IMPACT && progress < 1) {
     return interpolate(windup, motion.to, 1 - (1 - (elapsed - WINDUP) / (IMPACT - WINDUP)) ** 3);
   }
-  if (progress === 1) return ORIGIN;
+  if (progress === 1) return motion.mode === "capture" ? motion.to : ORIGIN;
   if (elapsed < RECOVER || motion.targetId) return motion.to;
   return interpolate(motion.to, ORIGIN, ease((elapsed - RECOVER) / (motion.duration - RECOVER)));
 }
@@ -155,7 +164,7 @@ function updateVisual(token, visual) {
   const grid = token.parent.grid.size;
   const { x, y } = tokenCenter(token);
   updateStrikeSound(state.motion, visual);
-  const held = state.motion?.mode === "grip" && token.parent.tokens.get(state.motion.targetId);
+  const held = ["grip", "capture"].includes(state.motion?.mode) && token.parent.tokens.get(state.motion.targetId);
   badge.visible = Boolean(held?.object?.isVisible);
   if (badge.visible) {
     const bounds = held.object.bounds;
@@ -174,6 +183,9 @@ function updateVisual(token, visual) {
       releaseButton.scale.set(scale);
     }
   }
+  const visibleDuringWatch = state.motion?.mode !== "watch" || settingsOf(state).visibleWhileWaiting || game.user.isGM;
+  shadow.visible = visibleDuringWatch;
+  if (!visibleDuringWatch) { arm.visible = false; badge.visible = false; if (releaseButton) releaseButton.visible = false; return; }
   shadow.position.set(x, y);
   if (shadow.elevation !== token.elevation) {
     shadow.elevation = token.elevation;
@@ -189,7 +201,7 @@ function updateVisual(token, visual) {
   const tipWidth = Math.min(length, grid * 0.37);
   const shaftLength = length - tipWidth * 0.79;
   const elapsed = progress * (state.motion?.duration ?? 0);
-  const straightness = state.motion?.mode === "grip" ? 1 : state.motion?.mode === "strike"
+  const straightness = state.motion?.mode === "grip" ? 1 : ["strike", "capture"].includes(state.motion?.mode)
     ? ease(Math.clamp((elapsed - WINDUP) / (IMPACT - WINDUP), 0, 1))
     : 0;
   const bend = Math.min(length * 0.34, grid * 0.30)
@@ -247,7 +259,7 @@ function tick() {
 }
 
 function updateStrikeSound(motion, visual) {
-  if (game.audio.locked || (motion?.mode !== "strike" && motion?.mode !== "grip")) return;
+  if (game.audio.locked || !["strike", "capture", "grip"].includes(motion?.mode)) return;
   const elapsed = Math.max(0, now() - motion.start);
   const cue = motion.mode === "grip" ? "impact" : elapsed < WINDUP ? "creak" : "swish";
   const offset = elapsed - (cue === "swish" ? WINDUP : 0);
@@ -297,6 +309,7 @@ function clear() {
   pointPicker?.abort();
   releasePicker?.abort();
   selectedPoint = null;
+  queuedContacts.clear(); pendingCaptures.clear(); captureStops.clear();
   useVisualScene(null);
 }
 
@@ -360,14 +373,14 @@ async function spawnAt(point) {
     name: TITLE, actorId: actor.id, x: Math.round(point.x - size / 2), y: Math.round(point.y - size / 2),
     width: 1, height: 1, level: canvas.level.id, alpha: 0, displayName: CONST.TOKEN_DISPLAY_MODES.NONE,
     displayBars: CONST.TOKEN_DISPLAY_MODES.NONE, sight: { enabled: false },
-    flags: { [ID]: { woodsFingers: { reach: REACH } } }
+    flags: { [ID]: { woodsFingers: { reach: REACH, innerReach: REACH / 2, waitOutside: true, visibleWhileWaiting: true } } }
   }]);
   return token;
 }
 
-function setMotion(token, reach, mode, from, to, duration, { armed = false, spent = [], targetId = null } = {}) {
+function setMotion(token, reach, mode, from, to, duration, { armed = false, spent = [], targetId = null, capturePoint = null, settings = {} } = {}) {
   return token.setFlag(ID, "woodsFingers", {
-    reach, armed, spent, motion: { mode, from, to, duration, targetId, start: now(), finishesAt: Date.now() + duration }
+    ...settings, reach, armed, spent, motion: { mode, from, to, duration, targetId, capturePoint, start: now(), finishesAt: Date.now() + duration }
   });
 }
 
@@ -377,7 +390,7 @@ function eligibleWithinReach(token, target, reach) {
 }
 
 function isTarget(token, doc) {
-  return doc && doc !== token && !doc.hidden && doc.level === token.level;
+  return doc && doc !== token && !stateOf(doc) && !doc.hidden && doc.level === token.level;
 }
 
 function distanceBetween(origin, point) {
@@ -393,7 +406,7 @@ function findAmbushTarget(token, origin, reach, spent) {
   let chosen = null;
   for (const target of canvas.tokens.placeables) {
     const doc = target.document;
-    if (!isTarget(token, doc) || spent.includes(doc.id)) continue;
+    if (!isTarget(token, doc) || spent.includes(doc.id) || isStunned(doc)) continue;
     const destination = tokenCenter(doc);
     const distance = distanceBetween(origin, destination);
     if (!insideCircle(origin, destination, reach) || distance > nearest || (chosen && distance === nearest) || !clearPath(token, origin, destination)) continue;
@@ -403,21 +416,41 @@ function findAmbushTarget(token, origin, reach, spent) {
   return chosen;
 }
 
-async function stopAmbushMovement(target) {
-  const { x, y, elevation } = target.toObject();
-  const position = { x: Math.round(target.x), y: Math.round(target.y), elevation: target.elevation };
-  if (position.x === x && position.y === y && position.elevation === elevation
-    && target.movement?.state !== "pending") return;
-
-  // Foundry stores a waypoint before its animation reaches it. A new move cancels the rest of that route.
-  await target.move({ ...position, action: "displace" }, { animate: false });
+// Commit the immediate game stun first, then cancel the remaining token route at the contact point.
+async function stopAmbushMovement(target, contact) {
+  if (!target?.move) return;
+  const docCenter = target.getCenterPoint();
+  const position = { x: Math.round(target.x + contact.x - docCenter.x), y: Math.round(target.y + contact.y - docCenter.y), elevation: target.elevation };
+  if (position.x === target.x && position.y === target.y && target.movement?.state !== "pending") return;
+  captureStops.add(target);
+  try { await target.move({ ...position, action: "displace" }, { animate: false }); }
+  finally { captureStops.delete(target); }
 }
-
+function isArmed(state) { return Boolean(state?.armed ?? state?.motion?.mode === "ambush"); }
+function canContact(source, target, point, state) {
+  const { contactReach } = settingsOf(state);
+  return isArmed(state) && !["grip", "capture"].includes(state?.motion?.mode) && isTarget(source, target)
+    && !state.spent?.includes(target.id) && !isStunned(target)
+    && withinCreatureReach(source, point, contactReach) && clearPath(source, tokenCenter(source), point);
+}
+async function beginCapture(source, target, contact, state, spent) {
+  if (!canContact(source, target, contact, state)) return false;
+  const { reach, contactReach } = settingsOf(state); const origin = tokenCenter(source);
+  const radius = reachInPixels(source, contactReach);
+  const vector = { x: contact.x-origin.x, y:contact.y-origin.y };
+  const to = clampVector(vector, Math.max(radius * 0.99, radius - 1));
+  contact = { x:origin.x+to.x, y:origin.y+to.y };
+  pendingCaptures.set(target, source);
+  try {
+    await setMotion(source, reach, "capture", clampVector(currentVector(state), reachInPixels(source, reach)), to, STRIKE_DURATION, { armed: true, spent, targetId: target.id, capturePoint: contact });
+    if (stateOf(source)?.motion?.mode === "capture" && stateOf(source)?.motion?.targetId === target.id) await stopAmbushMovement(target, contact);
+    return true;
+  } finally { pendingCaptures.delete(target); }
+}
 async function advanceAmbush(token, state) {
-  const { motion, armed = motion.mode === "ambush" } = state;
-  const reach = reachOf(state);
-  const origin = tokenCenter(token);
-  const radius = reachInPixels(token, reach);
+  const { motion } = state; const armed = isArmed(state);
+  const { reach, contactReach, waitOutside, visibleWhileWaiting } = settingsOf(state);
+  const origin = tokenCenter(token), radius = reachInPixels(token, reach);
   const priorSpent = state.spent ?? [];
   const spent = priorSpent.filter(id => {
     const target = token.parent.tokens.get(id);
@@ -425,7 +458,16 @@ async function advanceAmbush(token, state) {
   });
   const progress = motionProgress(motion);
   const target = token.parent.tokens.get(motion.targetId);
-  if (motion.mode === "strike" && motion.targetId && progress * motion.duration >= IMPACT) {
+  if (motion.mode === "capture") {
+    if (progress < 1) return;
+    if (eligibleWithinReach(token, target, contactReach)) {
+      const point = tokenCenter(target); const to = { x: point.x-origin.x, y: point.y-origin.y };
+      return setMotion(token, reach, "grip", to, to, 0, { armed, spent: [...new Set([...spent, target.id])], targetId: target.id });
+    }
+    return setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent });
+  }
+  // Manual (not armed) strikes keep their prior natural impact behavior within the full outer radius.
+  if (!armed && motion.mode === "strike" && motion.targetId && progress * motion.duration >= IMPACT) {
     const point = { x: origin.x + motion.to.x, y: origin.y + motion.to.y, elevation: target?.elevation };
     if (eligibleWithinReach(token, target, reach) && insideCircle(origin, point, radius) && target.object?.bounds.contains(point.x, point.y) && clearPath(token, origin, point)) {
       if (!spent.includes(target.id)) spent.push(target.id);
@@ -433,45 +475,68 @@ async function advanceAmbush(token, state) {
     }
     return token.setFlag(ID, "woodsFingers", { spent, motion: { targetId: null } });
   }
-
-  if (motion.mode === "grip" && !eligibleWithinReach(token, target, reach)) {
-    return setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent });
+  if (motion.mode === "grip") {
+    if (!eligibleWithinReach(token, target, reach)) return setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent });
+    return;
   }
-  if (armed && progress === 1 && (motion.mode === "ambush" || motion.mode === "strike")) {
-    const target = findAmbushTarget(token, origin, radius, spent);
-    if (target && eligibleWithinReach(token, target, reach)) {
-      await stopAmbushMovement(target);
-      if (token.parent !== canvas.scene || !token.parent.tokens.has(token.id)
-        || stateOf(token)?.motion?.start !== motion.start || stateOf(token)?.motion?.mode !== motion.mode || reachOf(stateOf(token)) !== reach) return;
-      if (!token.parent.tokens.has(target.id) || !isTarget(token, target)) return;
-      const destination = tokenCenter(target);
-      const currentOrigin = tokenCenter(token);
-      if (!eligibleWithinReach(token, target, reach) || !clearPath(token, currentOrigin, destination)) return;
-      return setMotion(token, reach, "strike", ORIGIN, { x: destination.x - currentOrigin.x, y: destination.y - currentOrigin.y },
-        STRIKE_DURATION, { armed, spent, targetId: target.id });
+  if (armed) {
+    const queued = queuedContacts.get(token); queuedContacts.delete(token);
+    const incoming = queued && token.parent.tokens.get(queued.id);
+    if (incoming && canContact(token, incoming, queued.point, { ...state, spent })) {
+      return beginCapture(token, incoming, queued.point, { ...state, spent }, spent);
     }
-    if (motion.mode === "strike") return setMotion(token, reach, "ambush", ORIGIN, ORIGIN, 0, { armed, spent });
+    const immediate = findAmbushTarget(token, origin, reachInPixels(token, contactReach), spent);
+    if (immediate && canContact(token, immediate, tokenCenter(immediate), { ...state, spent })) {
+      return beginCapture(token, immediate, tokenCenter(immediate), { ...state, spent }, spent);
+    }
+    const warning = waitOutside ? findAmbushTarget(token, origin, radius, spent) : null;
+    if (warning) {
+      const point = tokenCenter(warning), to = { x: point.x-origin.x, y: point.y-origin.y };
+      const following = distanceBetween(motion.to, to) > (visibleWhileWaiting ? token.parent.grid.size * 0.15 : 2);
+      if (motion.mode !== "watch" || (following && (!visibleWhileWaiting || progress === 1))) {
+        return setMotion(token, reach, "watch", currentVector(state), to, visibleWhileWaiting ? 650 : 120, { armed, spent });
+      }
+    } else if (motion.mode !== "ambush" || (progress === 1 && (motion.to.x || motion.to.y))) {
+      return setMotion(token, reach, "ambush", currentVector(state), ORIGIN, RETRACT_DURATION, { armed, spent });
+    }
   }
   if (spent.length !== priorSpent.length) await token.setFlag(ID, "woodsFingers", { spent });
 }
-
 function checkAmbush(token) {
   const state = stateOf(token);
   if (!state?.motion || !token.object || pendingAmbushes.has(token)) return;
   const { mode, targetId } = state.motion;
-  if (!state.armed && !state.spent?.length && mode !== "ambush" && mode !== "grip" && !targetId) return;
+  if (!isArmed(state) && !state.spent?.length && mode !== "grip" && !targetId) return;
   pendingAmbushes.add(token);
-  void advanceAmbush(token, state)
-    .catch(error => console.error(`${TITLE} ambush`, error))
-    .finally(() => pendingAmbushes.delete(token));
+  void advanceAmbush(token, state).catch(error => console.error(`${TITLE} ambush`, error)).finally(() => {
+    pendingAmbushes.delete(token);
+    if (queuedContacts.has(token) && isArmed(stateOf(token)) && !["capture","grip"].includes(stateOf(token)?.motion?.mode)) checkAmbush(token);
+    else if (queuedContacts.has(token)) queuedContacts.delete(token);
+  });
 }
+function queueMovementContact(target, movement) {
+  if (game.users.activeGM?.id !== game.user.id || target.parent !== canvas.scene || captureStops.has(target) || isStunned(target)) return;
+  const waypoints = [movement?.origin, ...(movement?.passed?.waypoints ?? [])].filter(Boolean);
+  for (const source of canvas.scene.tokens.contents) {
+    const state = stateOf(source);
+    if (!source.object || !isArmed(state) || !isTarget(source, target) || ["capture", "grip"].includes(state.motion?.mode) || state.spent?.includes(target.id)) continue;
+    const positions = waypoints.map(waypoint => ({ point: target.getCenterPoint(waypoint), sameLevel: (waypoint.level ?? target.level) === source.level,
+      teleport: CONFIG.Token.movement.actions[waypoint.action]?.teleport === true }));
+    const point = movementContact(tokenCenter(source), reachInPixels(source, settingsOf(state).contactReach), positions);
+    if (point && canContact(source, target, point, state)) {
+      if (!queuedContacts.has(source)) queuedContacts.set(source, { id: target.id, point });
+      checkAmbush(source);
+    }
+  }
+}
+Hooks.on("moveToken", queueMovementContact);
 
 async function command(token, mode, reach) {
   const state = stateOf(token);
   if (!game.user.isGM || token?.parent !== canvas.scene || !state) return;
-  if (mode === "sever" && state.motion?.mode !== "grip") return ui.notifications.warn(localize("NoGrip"));
+  if (mode === "sever" && !["grip", "capture"].includes(state.motion?.mode)) return ui.notifications.warn(localize("NoGrip"));
   if (mode === "sever") return severGrip(token, gripOf(token));
-  if (state.motion?.mode === "grip" && mode !== "hide" && mode !== "sever") return ui.notifications.warn(localize("AlreadyGripping"));
+  if (["grip", "capture"].includes(state.motion?.mode) && mode !== "hide" && mode !== "sever") return ui.notifications.warn(localize("AlreadyGripping"));
   reach = reachOf({ reach });
   const from = clampVector(currentVector(state), reachInPixels(token, reach));
   const spent = state.spent ?? [];
@@ -506,30 +571,41 @@ async function command(token, mode, reach) {
   await setMotion(token, reach, mode, from, to, duration, { armed, spent, targetId });
 }
 
-async function applyReach(token, value) {
+async function applyReach(token, value, innerReach, waitOutside, visibleWhileWaiting) {
   const state = stateOf(token);
   if (!game.user.isGM || token?.parent !== canvas.scene || !state) return false;
-  const reach = reachOf({ reach: value });
+  const requested = { ...state, reach: value };
+  if (innerReach !== undefined) requested.innerReach = innerReach;
+  if (waitOutside !== undefined) requested.waitOutside = waitOutside;
+  if (visibleWhileWaiting !== undefined) requested.visibleWhileWaiting = visibleWhileWaiting;
+  const { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, contactReach } = settingsOf(requested);
+  const settings = { innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible };
   const motion = state.motion;
-  if (!motion) { await token.setFlag(ID, "woodsFingers", { reach }); return true; }
-  const target = token.parent.tokens.get(motion.targetId);
-  const radius = reachInPixels(token, reach);
-  if (Math.hypot(motion.to?.x ?? 0, motion.to?.y ?? 0) > radius || (motion.targetId && !eligibleWithinReach(token, target, reach))) {
-    const { armed = false, spent = [] } = state;
-    await setMotion(token, reach, armed ? "ambush" : "hide", clampVector(currentVector(state), radius), ORIGIN, RETRACT_DURATION, { armed, spent });
-  } else await token.setFlag(ID, "woodsFingers", { reach });
+  queuedContacts.delete(token);
+  if (!motion) { await token.setFlag(ID, "woodsFingers", { reach, ...settings }); return true; }
+  const target = token.parent.tokens.get(motion.targetId), radius = reachInPixels(token, reach);
+  const limit = motion.mode === "capture" ? contactReach : reach;
+  if (Math.hypot(motion.to?.x ?? 0, motion.to?.y ?? 0) > radius || (motion.targetId && !eligibleWithinReach(token, target, limit))) {
+    const { spent = [] } = state; const armed = isArmed(state);
+    await setMotion(token, reach, armed ? "ambush" : "hide", clampVector(currentVector(state), radius), ORIGIN, RETRACT_DURATION, { armed, spent, settings });
+  } else await token.setFlag(ID, "woodsFingers", { reach, ...settings });
   return true;
 }
 function isStunned(token) {
-  return token?.parent?.tokens?.some(source => {
-    const motion = stateOf(source)?.motion;
-    return motion?.mode === "grip" && motion.targetId === token.id && eligibleWithinReach(source, token, reachOf(stateOf(source)));
-  }) ?? false;
+  if (!token) return false;
+  if (pendingCaptures.has(token)) return true;
+  const sources = token.parent?.tokens?.contents ?? [];
+  return sources.some(source => {
+    const state = stateOf(source), motion = state?.motion;
+    if (motion?.targetId !== token.id || !isTarget(source, token)) return false;
+    if (motion.mode === "capture") return withinCreatureReach(source, motion.capturePoint ?? tokenCenter(token), settingsOf(state).contactReach);
+    return motion.mode === "grip" && eligibleWithinReach(source, token, reachOf(state));
+  });
 }
 
 function gripOf(token) {
   const motion = stateOf(token)?.motion;
-  return motion?.mode === "grip" ? { start: motion.start, victim: motion.targetId } : null;
+  return ["grip", "capture"].includes(motion?.mode) ? { start: motion.start, victim: motion.targetId } : null;
 }
 
 async function severGrip(token, expected) {
@@ -539,7 +615,7 @@ async function severGrip(token, expected) {
   const { reach, armed = false, spent = [], motion } = stateOf(token);
   pendingSevers.add(token);
   try {
-    await setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent });
+    await setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent: [...new Set([...spent, grip.victim])] });
     return true;
   } finally {
     pendingSevers.delete(token);
@@ -547,7 +623,7 @@ async function severGrip(token, expected) {
 }
 
 Hooks.on("preMoveToken", token => {
-  if (!isStunned(token)) return;
+  if (captureStops.has(token) || !isStunned(token)) return;
   ui.notifications.warn(localize("Stunned"));
   return false;
 });
@@ -578,7 +654,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         return this.render();
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
-      saveReach: async function () { const entity = canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value); const reach = this.element.querySelector("[name=reach]")?.valueAsNumber; await applyReach(entity, reach); return this.render(); },
+      saveReach: async function () { const entity = canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value); const reach = this.element.querySelector("[name=reach]")?.valueAsNumber; const inner = this.element.querySelector("[name=innerReach]")?.valueAsNumber; const wait = this.element.querySelector("[name=waitOutside]")?.checked; const visible = this.element.querySelector("[name=visibleWhileWaiting]")?.checked; await applyReach(entity, reach, inner, wait, visible); return this.render(); },
       spawn: function () { pickPoint(async point => { this.selected = (await spawnAt(point))?.id; this.render(); }); },
       point: function () { pickPoint(point => { selectedPoint = point; ui.notifications.info(localize("PointSet")); }); },
       command: function (_event, target) {
@@ -603,7 +679,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       monster: this.monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
-      reach: reachOf(stateOf(selected)), rangesVisible: creatureRadiiVisible(),
+      ...settingsOf(stateOf(selected)), rangesVisible: creatureRadiiVisible(),
       units: canvas.scene?.grid.units
     };
   }
@@ -612,7 +688,11 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     this.element.querySelector("[name=entity]")?.addEventListener("change", event => {
       this.selected = event.currentTarget.value;
-      this.element.querySelector("[name=reach]").value = reachOf(stateOf(canvas.scene.tokens.get(this.selected)));
+      const settings = settingsOf(stateOf(canvas.scene.tokens.get(this.selected)));
+      this.element.querySelector("[name=reach]").value = settings.reach;
+      this.element.querySelector("[name=innerReach]").value = settings.innerReach;
+      this.element.querySelector("[name=waitOutside]").checked = settings.waitOutside;
+      this.element.querySelector("[name=visibleWhileWaiting]").checked = settings.visibleWhileWaiting;
     });
   }
 
@@ -642,6 +722,7 @@ function openEntity(id) {
 }
 // Setup runs after system token-class registration but before the scene builds its click callbacks.
 Hooks.once("setup", () => {
+  installEntitySelectionGuard(CONFIG.Token.objectClass, CONFIG.Canvas.layers.tokens.layerClass, creatureFor, () => game.user.isGM);
   if (!installEntityDoubleClick(CONFIG.Token.objectClass, creatureFor, openEntity, () => game.user.isGM)) {
     console.warn("Eldritch Horror | Token double-click handler unavailable");
   }
@@ -686,4 +767,4 @@ Hooks.on("canvasTearDown", clear);
 for (const hook of ["createToken", "updateToken", "deleteToken"]) Hooks.on(hook, syncToken);
 Hooks.on("targetToken", user => { if (user === game.user) selectedPoint = null; });
 
-export { applyReach, command, advanceAmbush, eligibleWithinReach };
+export { applyReach, command, advanceAmbush, eligibleWithinReach, canContact, isStunned, queueMovementContact, beginCapture };

@@ -17,10 +17,10 @@ const warnings=[];globalThis.ui={notifications:{warn:m=>warnings.push(m)}};game.
 const ranges=await import("../modules/true-eldritch-horror-entities/scripts/creature-ranges.mjs");
 const horror=await import("../modules/true-eldritch-horror-entities/scripts/woods-fingers.mjs");
 assert.equal(ranges.radiusInPixels(source,4),200);assert.equal(horror.eligibleWithinReach(source,boundary,4),true);assert.equal(horror.eligibleWithinReach(source,outside,4),false);
-assert.equal(ranges.sceneRanges(scene,"one").length,1);
-assert.equal(ranges.toggleCreatureRadii(),true);assert.deepEqual(drawn,[{x:100,y:100,r:200}]);
-source.object.center={x:110,y:100};ranges.refreshCreatureRadii();assert.deepEqual(drawn,[{x:110,y:100,r:200}]);source.object.center={x:100,y:100};
-ranges.registerRangeProvider("future",t=>t.id==="edge"?{reach:2}:null);assert.equal(ranges.sceneRanges(scene,"one").length,2);
+assert.equal(ranges.sceneRanges(scene,"one").length,2);
+assert.equal(ranges.toggleCreatureRadii(),true);assert.deepEqual(drawn,[{x:100,y:100,r:200},{x:100,y:100,r:100}]);
+source.object.center={x:110,y:100};ranges.refreshCreatureRadii();assert.deepEqual(drawn,[{x:110,y:100,r:200},{x:110,y:100,r:100}]);source.object.center={x:100,y:100};
+ranges.registerRangeProvider("future",t=>t.id==="edge"?{reach:2}:null);assert.equal(ranges.sceneRanges(scene,"one").length,3);
 game.user.isGM=false;assert.equal(ranges.toggleCreatureRadii(),false);ranges.refreshCreatureRadii();assert.equal(destroyed,1);game.user.isGM=true;
 const selected = doc=>({ id:doc.id, document:doc, center:doc.object.center });
 game.user.targets=new Set([selected(outside)]);await horror.command(source,"strike",4);assert.equal(warnings.at(-1),"Eldritch.WoodsFingers.OutOfReach");assert.equal(source.flags[id].woodsFingers.motion,undefined);
@@ -29,5 +29,5 @@ game.user.targets=new Set([selected(boundary)]);await horror.command(source,"str
 const state=source.flags[id].woodsFingers;state.motion.finishesAt=Date.now()-1;boundary.object.center={x:301,y:100};await horror.advanceAmbush(source,state);assert.equal(source.flags[id].woodsFingers.motion.targetId,null);
 // A previously held token outside the current radius must be released rather than obstruct movement.
 source.flags[id].woodsFingers={reach:4,motion:{mode:"grip",targetId:"edge",to:{x:200,y:0},from:{x:200,y:0},duration:0}};await horror.advanceAmbush(source,source.flags[id].woodsFingers);assert.equal(source.flags[id].woodsFingers.motion.mode,"hide");
-await horror.applyReach(source,2);assert.equal(source.flags[id].woodsFingers.reach,2);assert.equal(ranges.sceneRanges(scene,"one").find(r=>r.tokenId==="source").radius,100);
+await horror.applyReach(source,2);assert.equal(source.flags[id].woodsFingers.reach,2);assert.equal(ranges.sceneRanges(scene,"one").find(r=>r.tokenId==="source" && r.kind==="warning").radius,100);
 console.log("PASS: exact fantasy range boundary, GM-only overlays, future providers, moving target, held target leaving range, independent radius changes");

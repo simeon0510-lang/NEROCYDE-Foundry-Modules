@@ -11,6 +11,19 @@
       <label for="woods-fingers-reach">{{localize "Eldritch.WoodsFingers.Reach"}} {{units}}</label>
       <input id="woods-fingers-reach" name="reach" type="number" min="0.5" max="50" step="0.5" value="{{reach}}">
     </div>
+    <div class="form-group">
+      <label for="woods-fingers-contact">{{localize "Eldritch.WoodsFingers.InnerReach"}} {{units}}</label>
+      <input id="woods-fingers-contact" name="innerReach" type="number" min="0.5" max="50" step="0.5" value="{{innerReach}}">
+    </div>
+    <div class="form-group">
+      <label for="woods-fingers-wait">{{localize "Eldritch.WoodsFingers.WaitOutside"}}</label>
+      <input id="woods-fingers-wait" name="waitOutside" type="checkbox" {{checked waitOutside}}>
+    </div>
+    <div class="form-group">
+      <label for="woods-fingers-visible">{{localize "Eldritch.WoodsFingers.VisibleWhileWaiting"}}</label>
+      <input id="woods-fingers-visible" name="visibleWhileWaiting" type="checkbox" {{checked visibleWhileWaiting}}>
+    </div>
+    <p class="hint">{{localize "Eldritch.WoodsFingers.ZoneHint"}}</p>
     <button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>
     <button type="button" data-action="point">{{localize "Eldritch.WoodsFingers.Point"}}</button>
     <p class="hint">{{localize "Eldritch.WoodsFingers.TargetHint"}}</p>
