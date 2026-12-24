@@ -1,0 +1,11 @@
+<div class="form-group">
+  <label for="nero-motion-merge-target">{{localize "NEROMotion.RegionMerge.Target"}}</label>
+  <div class="form-fields">
+    <select id="nero-motion-merge-target" name="target">
+      {{#each regions}}
+        <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+      {{/each}}
+    </select>
+  </div>
+</div>
+<p>{{localize "NEROMotion.RegionMerge.Confirm"}}</p>

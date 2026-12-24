@@ -1,0 +1,46 @@
+{
+  "NEROMotion": {
+    "Motion": {
+      "Title": "Map Motion",
+      "SurfaceTitle": "Water and foliage",
+      "type": "Effect",
+      "off": "Off",
+      "water": "Water motion",
+      "plants": "Swaying foliage",
+      "strength": "Intensity, %",
+      "direction": "Direction, °",
+      "rippleSize": "Ripple size, %",
+      "rippleDensity": "Ripple density, %",
+      "autoWeather": "Follow scene weather",
+      "waterMode": "Water mode",
+      "keepFlow": "Keep flow during rain",
+      "flow": "Flow",
+      "drops": "Raindrops",
+      "both": "Flow and raindrops",
+      "Hint": "0° points right and 90° points down. Trace only water or foliage for a clean edge."
+    },
+    "Haze": {
+      "enabled": "Enable ground mist",
+      "direction": "Direction, °",
+      "density": "Density, %",
+      "color": "Mist color",
+      "softness": "Edge softness, %",
+      "Title": "Ground mist",
+      "Hint": "Mist stays inside the region outlines. 0° is right and 90° is down.",
+      "speed": "Drift speed, %"
+    },
+    "RegionMerge": {
+      "Action": "Merge",
+      "Title": "Merge regions",
+      "Target": "Region to keep",
+      "Confirm": "All outlines stay in place. The kept region supplies sound, animation, and other settings for the whole area. The other selected regions will be deleted.",
+      "Unavailable": "Make sure all selected regions are available and unlocked.",
+      "Attachments": "Regions must share the same token attachment to merge. Remove different attachments and try again.",
+      "Done": "Outlines merged into “{name}”.",
+      "Failed": "The merge did not finish. Check the outlines and the region list."
+    },
+    "MenuHint": "Create or select a Region on the viewed scene, then open its Map Motion tab.",
+    "NoRegions": "No regions on this scene. Create a Region with the normal Foundry tools.",
+    "OpenRegion": "Open region"
+  }
+}

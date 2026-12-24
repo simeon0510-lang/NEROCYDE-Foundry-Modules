@@ -7,6 +7,7 @@
   {{#if weather}}<button type="button" data-action="weather">{{localize "NERO.Weather.Title"}}</button>{{/if}}
   {{#if audio}}<button type="button" data-action="audio">{{localize "LAPLAS.Audio.Title"}}</button>{{/if}}
   {{#if surface}}<button type="button" data-action="library">{{localize "NEROSurface.Title"}}</button>{{/if}}
+  {{#if motion}}<button type="button" data-action="motion">{{localize "NEROMotion.Motion.Title"}}</button>{{/if}}
   {{#if hasLibraries}}
     <hr>
     {{#if hasMultiple}}<select data-nero-library aria-label="{{localize 'NERO.Controls.Library'}}">{{#each libraries}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}</select>{{/if}}

@@ -1,6 +1,6 @@
 import argparse, json, pathlib, zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-IDS = ("laplas-module-1", "laplas-module-2", "laplas-surface-library", "true-eldritch-horror-entities", "laplas-module-3")
+IDS = ("laplas-module-1", "laplas-module-2", "laplas-surface-library", "true-eldritch-horror-entities", "laplas-module-3", "laplas-map-motion")
 parser = argparse.ArgumentParser()
 parser.add_argument("--tag", required=True)
 parser.add_argument("--repository", default="simeon0510-lang/NEROCYDE-Foundry-Modules")

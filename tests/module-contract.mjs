@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const ids = ["laplas-module-1", "laplas-module-2", "laplas-surface-library", "true-eldritch-horror-entities", "laplas-module-3"];
+const ids = ["laplas-module-1", "laplas-module-2", "laplas-surface-library", "true-eldritch-horror-entities", "laplas-map-motion", "laplas-module-3"];
 const init = [], menus = new Map(), bindings = new Map(), settings = new Map();
 class App { constructor(object) { this.object = object; } render() { this.rendered = true; return this; } }
 globalThis.FormApplication = App;
@@ -21,13 +21,13 @@ for (const id of ids) {
  for(const entry of manifest.esmodules) await import(new URL(entry,folder));
 }
 for (const fn of init) fn();
-assert.equal(menus.size,5); assert.equal(bindings.size,6);
+assert.equal(menus.size,6); assert.equal(bindings.size,7);
 for(const id of ids) { assert.equal(menus.get(id).restricted,true); assert([...bindings].some(([key,b]) => key.startsWith(id+".") && b.restricted && Array.isArray(b.editable))); }
 const panel = new (menus.get("laplas-module-3").type)();
 let ctx = await panel._prepareContext();
-assert.deepEqual(ctx.creatures.map(c=>c.id),["horror"]); assert.equal(ctx.hasLibraries,true); assert.equal(ctx.audio,true); assert.equal(ctx.surface,true);
-for(const id of ids.slice(0,4))game.modules.get(id).active=false;
-ctx=await panel._prepareContext(); assert.equal(ctx.hasLibraries,false); assert.equal(ctx.weather,false); assert.equal(ctx.audio,false); assert.equal(ctx.surface,false);
+assert.deepEqual(ctx.creatures.map(c=>c.id),["horror"]); assert.equal(ctx.hasLibraries,true); assert.equal(ctx.audio,true); assert.equal(ctx.surface,true);assert.equal(ctx.motion,true);
+for(const id of ids.slice(0,5))game.modules.get(id).active=false;
+ctx=await panel._prepareContext(); assert.equal(ctx.hasLibraries,false); assert.equal(ctx.weather,false); assert.equal(ctx.audio,false); assert.equal(ctx.surface,false);assert.equal(ctx.motion,false);
 game.modules.get("true-eldritch-horror-entities").active=true;
 game.modules.set("future-library",{active:true,api:{creatureLibrary:{id:"future",label:"Future",list:()=>[{id:"future-entity"}],open(){}}}});
 panel.libraryId="future";ctx=await panel._prepareContext(); assert.equal(ctx.hasMultiple,true);assert.deepEqual(ctx.creatures.map(c=>c.id),["future-entity"]);
@@ -35,7 +35,7 @@ const lib=game.modules.get("laplas-surface-library").api;
 game.modules.get("laplas-module-2").active=true;game.settings.set("laplas-module-2","surfaces",[{id:"legacy",paths:["a.ogg"]}]);assert.equal(lib.customSurfaces()[0].id,"legacy");
 game.settings.set("laplas-surface-library","surfaces",{entries:[]});assert.deepEqual(lib.customSurfaces(),[]);
 game.user.isGM=false;for(const binding of bindings.values())assert.equal(binding.onDown(),false);
-console.log("PASS: five independent menus and editable shortcuts, GM-only access, optional providers, filtered entities, legacy surface settings and future library switching.");
+console.log("PASS: six independent menus and editable shortcuts, GM-only access, optional providers, filtered entities, legacy surface settings and future library switching.");
 
 // Foreign system has no Actor schema or character sheet accessible to any module.
 game.user.isGM=true;canvas.ready=true;canvas.level={id:"any-level"};scene.grid={size:100,distance:1};

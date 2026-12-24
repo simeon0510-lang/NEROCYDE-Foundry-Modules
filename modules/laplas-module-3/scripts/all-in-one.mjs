@@ -3,6 +3,7 @@ const activeAPI = id => { const module = game.modules.get(id); return module?.ac
 const weather = () => activeAPI("laplas-module-1");
 const audio = () => activeAPI("laplas-module-2");
 const surface = () => activeAPI("laplas-surface-library");
+const motion = () => activeAPI("laplas-map-motion");
 function creatureLibraries() {
   return [...game.modules.values()].filter(module => module.active).map(module => module.api?.creatureLibrary)
     .filter(library => library?.id && typeof library.list === "function" && typeof library.open === "function");
@@ -15,6 +16,7 @@ class ControlPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       weather: function () { return weather()?.open(this.selectedScene); },
       audio: function () { return audio()?.openSceneAudio(this.selectedScene); },
       library: function () { return surface()?.open(); },
+      motion: function () { return motion()?.open(); },
       creatures: function () { return this.selectedLibrary?.open(); },
       entity: function (_event, target) { return this.selectedLibrary?.openEntity?.(target.dataset.entity); }
     }
@@ -27,7 +29,7 @@ class ControlPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     const creatures = library?.list(canvas.scene) ?? [];
     return {
       scenes: game.scenes.map(scene => ({ id: scene.id, name: scene.name, viewed: scene.id === this.selectedScene?.id })),
-      weather: Boolean(weather()), audio: Boolean(audio()), surface: Boolean(surface()),
+      weather: Boolean(weather()), audio: Boolean(audio()), surface: Boolean(surface()), motion: Boolean(motion()),
       hasLibraries: Boolean(library), hasMultiple: providers.length > 1,
       libraries: providers.map(provider => ({ id: provider.id, label: provider.label, selected: provider.id === library?.id })),
       libraryLabel: library?.label, creatures, viewedScene: canvas.scene?.name
