@@ -2,7 +2,7 @@
   "id": "true-eldritch-horror-entities",
   "title": "NEROCYDE - Eldritch Horror",
   "description": "GM-controlled supernatural entities for Foundry scenes.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14"

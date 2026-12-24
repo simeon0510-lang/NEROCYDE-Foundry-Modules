@@ -17,7 +17,7 @@ Open **Game Settings → Configure Settings → Module Settings**. Each module r
 - **Upper Weather**: clouds and moving moonlight per scene.
 - **Scene Audio**: weather ambience and region-specific footsteps; includes default surfaces and attributed sound effects.
 - **Surface Library**: custom named sound sets; optional integration with Scene Audio. Existing world surface settings are read until the new library is edited.
-- **Eldritch Horror**: Woods Fingers, with GM-directed entity controls; damage is adjudicated manually. No character system or rolls.
+- **Eldritch Horror**: Woods Fingers, with GM-directed entity controls; damage is adjudicated manually. No character system or rolls. GM-only range circles toggle with Shift+J (rebind in Configure Controls) or the library button. The radius applies to the creature's center and its in-game reach, and targets outside it cannot be struck or held.
 - **Control Panel**: shows only installed and enabled providers; creature section is hidden without a provider. Switching between creature libraries is supported through an optional `module.api.creatureLibrary` contract (`id`, `label`, `list(scene)`, `open()`, optional `openEntity(id)`). Only provider-listed entities from the viewed scene are displayed.
 
 ## Updating

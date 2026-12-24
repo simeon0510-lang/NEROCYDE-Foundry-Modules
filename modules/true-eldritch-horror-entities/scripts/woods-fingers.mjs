@@ -1,3 +1,5 @@
+import { radiusInPixels, tokenCenter, insideCircle, withinCreatureReach, clampVector, registerRangeProvider, toggleCreatureRadii, creatureRadiiVisible } from "./creature-ranges.mjs";
+
 const ID = "true-eldritch-horror-entities";
 const TITLE = "Woods Fingers";
 const LABEL = "Eldritch.WoodsFingers";
@@ -28,7 +30,9 @@ let releasePicker;
 let selectedPoint;
 
 const now = () => game.time.serverTime ?? Date.now();
-const stateOf = token => token?.flags[ID]?.woodsFingers;
+const stateOf = token => token?.flags?.[ID]?.woodsFingers;
+const reachOf = state => Number.isFinite(Number(state?.reach)) && Number(state.reach) > 0 ? Math.min(50, Math.max(0.5, Number(state.reach))) : REACH;
+registerRangeProvider("woods-fingers", token => { const state = stateOf(token); return state ? { reach: reachOf(state), color: 0xe79b73 } : null; });
 const localize = key => game.i18n.localize(`${LABEL}.${key}`);
 const interpolate = (from, to, p) => ({ x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p });
 const ease = p => p * p * (3 - 2 * p);
@@ -145,10 +149,10 @@ function armElevation(token, x, y, vector, margin) {
 function updateVisual(token, visual) {
   const state = stateOf(token);
   const progress = motionProgress(state.motion);
-  const vector = currentVector(state, progress);
+  const vector = clampVector(currentVector(state, progress), radiusInPixels(token, reachOf(state)));
   const { arm, shadow, shaft, tip, spine, badge, releaseButton } = visual;
   const grid = token.parent.grid.size;
-  const { x, y } = token.object?.center ?? token.getCenterPoint();
+  const { x, y } = tokenCenter(token);
   updateStrikeSound(state.motion, visual);
   const held = state.motion?.mode === "grip" && token.parent.tokens.get(state.motion.targetId);
   badge.visible = Boolean(held?.object?.isVisible);
@@ -366,9 +370,9 @@ function setMotion(token, reach, mode, from, to, duration, { armed = false, spen
   });
 }
 
-function reachInPixels(token, reach) {
-  const grid = token.parent.grid;
-  return reach * grid.size / grid.distance;
+function reachInPixels(token, reach) { return radiusInPixels(token, reach); }
+function eligibleWithinReach(token, target, reach) {
+  return isTarget(token, target) && withinCreatureReach(token, tokenCenter(target), reach);
 }
 
 function isTarget(token, doc) {
@@ -389,9 +393,9 @@ function findAmbushTarget(token, origin, reach, spent) {
   for (const target of canvas.tokens.placeables) {
     const doc = target.document;
     if (!isTarget(token, doc) || spent.includes(doc.id)) continue;
-    const destination = doc.getCenterPoint();
+    const destination = tokenCenter(doc);
     const distance = distanceBetween(origin, destination);
-    if (distance > nearest || (chosen && distance === nearest) || !clearPath(token, origin, destination)) continue;
+    if (!insideCircle(origin, destination, reach) || distance > nearest || (chosen && distance === nearest) || !clearPath(token, origin, destination)) continue;
     nearest = distance;
     chosen = doc;
   }
@@ -409,38 +413,40 @@ async function stopAmbushMovement(target) {
 }
 
 async function advanceAmbush(token, state) {
-  const { motion, reach, armed = motion.mode === "ambush" } = state;
-  const origin = token.getCenterPoint();
+  const { motion, armed = motion.mode === "ambush" } = state;
+  const reach = reachOf(state);
+  const origin = tokenCenter(token);
   const radius = reachInPixels(token, reach);
   const priorSpent = state.spent ?? [];
   const spent = priorSpent.filter(id => {
     const target = token.parent.tokens.get(id);
-    return target && target.level === token.level && distanceBetween(origin, target.getCenterPoint()) <= radius;
+    return target && target.level === token.level && insideCircle(origin, tokenCenter(target), radius);
   });
   const progress = motionProgress(motion);
   const target = token.parent.tokens.get(motion.targetId);
   if (motion.mode === "strike" && motion.targetId && progress * motion.duration >= IMPACT) {
     const point = { x: origin.x + motion.to.x, y: origin.y + motion.to.y, elevation: target?.elevation };
-    if (isTarget(token, target) && target.object?.bounds.contains(point.x, point.y) && clearPath(token, origin, point)) {
+    if (eligibleWithinReach(token, target, reach) && insideCircle(origin, point, radius) && target.object?.bounds.contains(point.x, point.y) && clearPath(token, origin, point)) {
       if (!spent.includes(target.id)) spent.push(target.id);
       return setMotion(token, reach, "grip", motion.to, motion.to, 0, { armed, spent, targetId: target.id });
     }
     return token.setFlag(ID, "woodsFingers", { spent, motion: { targetId: null } });
   }
 
-  if (motion.mode === "grip" && !isTarget(token, target)) {
+  if (motion.mode === "grip" && !eligibleWithinReach(token, target, reach)) {
     return setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent });
   }
   if (armed && progress === 1 && (motion.mode === "ambush" || motion.mode === "strike")) {
     const target = findAmbushTarget(token, origin, radius, spent);
-    if (target) {
+    if (target && eligibleWithinReach(token, target, reach)) {
       await stopAmbushMovement(target);
       if (token.parent !== canvas.scene || !token.parent.tokens.has(token.id)
-        || stateOf(token)?.motion?.start !== motion.start || stateOf(token)?.motion?.mode !== motion.mode) return;
+        || stateOf(token)?.motion?.start !== motion.start || stateOf(token)?.motion?.mode !== motion.mode || reachOf(stateOf(token)) !== reach) return;
       if (!token.parent.tokens.has(target.id) || !isTarget(token, target)) return;
-      const destination = target.getCenterPoint();
-      if (distanceBetween(origin, destination) > radius + 1 || !clearPath(token, origin, destination)) return;
-      return setMotion(token, reach, "strike", ORIGIN, { x: destination.x - origin.x, y: destination.y - origin.y },
+      const destination = tokenCenter(target);
+      const currentOrigin = tokenCenter(token);
+      if (!eligibleWithinReach(token, target, reach) || !clearPath(token, currentOrigin, destination)) return;
+      return setMotion(token, reach, "strike", ORIGIN, { x: destination.x - currentOrigin.x, y: destination.y - currentOrigin.y },
         STRIKE_DURATION, { armed, spent, targetId: target.id });
     }
     if (motion.mode === "strike") return setMotion(token, reach, "ambush", ORIGIN, ORIGIN, 0, { armed, spent });
@@ -465,7 +471,8 @@ async function command(token, mode, reach) {
   if (mode === "sever" && state.motion?.mode !== "grip") return ui.notifications.warn(localize("NoGrip"));
   if (mode === "sever") return severGrip(token, gripOf(token));
   if (state.motion?.mode === "grip" && mode !== "hide" && mode !== "sever") return ui.notifications.warn(localize("AlreadyGripping"));
-  const from = currentVector(state);
+  reach = reachOf({ reach });
+  const from = clampVector(currentVector(state), reachInPixels(token, reach));
   const spent = state.spent ?? [];
   const armed = mode === "ambush";
   let to = ORIGIN;
@@ -476,28 +483,46 @@ async function command(token, mode, reach) {
     const selected = game.user.targets.size === 1 ? [...game.user.targets][0] : null;
     const target = selectedPoint ?? selected?.center;
     if (!target) return ui.notifications.warn(localize("NeedTarget"));
-    const origin = token.getCenterPoint();
+    const origin = tokenCenter(token);
     const vector = { x: target.x - origin.x, y: target.y - origin.y };
     const distance = Math.hypot(vector.x, vector.y);
     const grid = token.parent.grid;
     const limit = reachInPixels(token, reach);
-    if (mode === "strike" && distance > limit) return ui.notifications.warn(localize("OutOfReach"));
+    if (mode === "strike" && !insideCircle(origin, target, limit)) return ui.notifications.warn(localize("OutOfReach"));
     const scale = distance > limit ? limit / distance : 1;
     to = { x: vector.x * scale, y: vector.y * scale };
     if (mode === "extend") duration = Math.clamp(distance / grid.size * 450, 470, 3400);
     if (mode === "strike") {
       const victim = selectedPoint ? canvas.tokens.placeables.find(candidate =>
         isTarget(token, candidate.document) && candidate.bounds.contains(target.x, target.y)) : selected;
-      if (isTarget(token, victim?.document)) targetId = victim.id;
+      if (isTarget(token, victim?.document)) {
+        if (!eligibleWithinReach(token, victim.document, reach)) return ui.notifications.warn(localize("OutOfReach"));
+        targetId = victim.id;
+      }
+      if (!clearPath(token, origin, target)) return ui.notifications.warn(localize("Blocked"));
     }
   }
   await setMotion(token, reach, mode, from, to, duration, { armed, spent, targetId });
 }
 
+async function applyReach(token, value) {
+  const state = stateOf(token);
+  if (!game.user.isGM || token?.parent !== canvas.scene || !state) return false;
+  const reach = reachOf({ reach: value });
+  const motion = state.motion;
+  if (!motion) { await token.setFlag(ID, "woodsFingers", { reach }); return true; }
+  const target = token.parent.tokens.get(motion.targetId);
+  const radius = reachInPixels(token, reach);
+  if (Math.hypot(motion.to?.x ?? 0, motion.to?.y ?? 0) > radius || (motion.targetId && !eligibleWithinReach(token, target, reach))) {
+    const { armed = false, spent = [] } = state;
+    await setMotion(token, reach, armed ? "ambush" : "hide", clampVector(currentVector(state), radius), ORIGIN, RETRACT_DURATION, { armed, spent });
+  } else await token.setFlag(ID, "woodsFingers", { reach });
+  return true;
+}
 function isStunned(token) {
   return token?.parent?.tokens?.some(source => {
     const motion = stateOf(source)?.motion;
-    return motion?.mode === "grip" && motion.targetId === token.id;
+    return motion?.mode === "grip" && motion.targetId === token.id && eligibleWithinReach(source, token, reachOf(stateOf(source)));
   }) ?? false;
 }
 
@@ -549,6 +574,8 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         this.monster = null;
         return this.render();
       },
+      toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
+      saveReach: async function () { const entity = canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value); const reach = this.element.querySelector("[name=reach]")?.valueAsNumber; await applyReach(entity, reach); return this.render(); },
       spawn: function () { pickPoint(async point => { this.selected = (await spawnAt(point))?.id; this.render(); }); },
       point: function () { pickPoint(point => { selectedPoint = point; ui.notifications.info(localize("PointSet")); }); },
       command: function (_event, target) {
@@ -567,13 +594,13 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   async _prepareContext() {
-    if (!this.monster) return { monsters };
+    if (!this.monster) return { monsters, rangesVisible: creatureRadiiVisible() };
     const entities = (canvas.scene?.tokens.contents ?? []).filter(token => stateOf(token));
     const selected = entities.find(token => token.id === this.selected) ?? entities[0];
     return {
       monster: this.monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
-      reach: stateOf(selected)?.reach ?? REACH,
+      reach: reachOf(stateOf(selected)), rangesVisible: creatureRadiiVisible(),
       units: canvas.scene?.grid.units
     };
   }
@@ -582,7 +609,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     this.element.querySelector("[name=entity]")?.addEventListener("change", event => {
       this.selected = event.currentTarget.value;
-      this.element.querySelector("[name=reach]").value = stateOf(canvas.scene.tokens.get(this.selected))?.reach ?? REACH;
+      this.element.querySelector("[name=reach]").value = reachOf(stateOf(canvas.scene.tokens.get(this.selected)));
     });
   }
 
@@ -605,7 +632,8 @@ Hooks.once("init", () => {
   });
   const module = game.modules.get(ID);
   game.keybindings.register(ID, "openLibrary", { name: LIBRARY_TITLE, editable: [], restricted: true, onDown: () => { if (!game.user.isGM) return false; open(); return true; } });
-  if (module) module.api = { open, isStunned, creatureLibrary: {
+  game.keybindings.register(ID, "toggleRanges", { name: "Eldritch.Library.ToggleRanges", editable: [{ key: "KeyJ", modifiers: ["Shift"] }], restricted: true, onDown: toggleCreatureRadii });
+  if (module) module.api = { open, isStunned, registerRangeProvider, toggleCreatureRadii, creatureLibrary: {
     id: ID, label: LIBRARY_TITLE,
     list: scene => (scene?.tokens.contents ?? []).filter(token => Boolean(stateOf(token))).map(token => ({ id: token.id, name: token.name, img: token.texture?.src })),
     open,
@@ -639,3 +667,5 @@ Hooks.on("canvasReady", async () => {
 Hooks.on("canvasTearDown", clear);
 for (const hook of ["createToken", "updateToken", "deleteToken"]) Hooks.on(hook, syncToken);
 Hooks.on("targetToken", user => { if (user === game.user) selectedPoint = null; });
+
+export { applyReach, command, advanceAmbush, eligibleWithinReach };

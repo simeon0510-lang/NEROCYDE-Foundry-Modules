@@ -20,11 +20,14 @@
       "NeedTarget": "Pick a point or target exactly one token.",
       "OutOfReach": "The target is beyond the claw's reach.",
       "PointSet": "Point selected.",
-      "Description": "Lurks in shadow and extends a claw to strike."
+      "Description": "Lurks in shadow and extends a claw to strike.",
+      "SaveReach": "Apply radius",
+      "Blocked": "The path is blocked."
     },
     "Library": {
       "Title": "Eldritch Horror",
-      "Back": "Back to list"
+      "Back": "Back to list",
+      "ToggleRanges": "Toggle creature ranges (GM only)"
     }
   }
 }

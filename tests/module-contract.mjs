@@ -13,7 +13,7 @@ globalThis.canvas = { scene, ready: false };
 const scenes = [scene]; scenes.get = id => scenes.find(s => s.id === id); scenes.active = scene;
 globalThis.game = { ready: true, user: { isGM: true }, scenes, modules: new Map(ids.map(id => [id, { active: true }])),
  settings: { register(id,key,options) { settings.set(id+"."+key, options.default); }, get(id,key) { return settings.get(id+"."+key); }, registerMenu(id,key,options) { menus.set(id,options); }, set(id,key,value) { settings.set(id+"."+key,value); } },
- keybindings: { register(id,key,options) { bindings.set(id,options); } } };
+ keybindings: { register(id,key,options) { bindings.set(id+"."+key,options); } } };
 for (const id of ids) {
  const folder = new URL(`../modules/${id}/`, import.meta.url);
  const manifest = JSON.parse(fs.readFileSync(new URL("module.json",folder),"utf8"));
@@ -21,8 +21,8 @@ for (const id of ids) {
  for(const entry of manifest.esmodules) await import(new URL(entry,folder));
 }
 for (const fn of init) fn();
-assert.equal(menus.size,5); assert.equal(bindings.size,5);
-for(const id of ids) { assert.equal(menus.get(id).restricted,true); assert.equal(bindings.get(id).restricted,true); assert(Array.isArray(bindings.get(id).editable)); }
+assert.equal(menus.size,5); assert.equal(bindings.size,6);
+for(const id of ids) { assert.equal(menus.get(id).restricted,true); assert([...bindings].some(([key,b]) => key.startsWith(id+".") && b.restricted && Array.isArray(b.editable))); }
 const panel = new (menus.get("laplas-module-3").type)();
 let ctx = await panel._prepareContext();
 assert.deepEqual(ctx.creatures.map(c=>c.id),["horror"]); assert.equal(ctx.hasLibraries,true); assert.equal(ctx.audio,true); assert.equal(ctx.surface,true);

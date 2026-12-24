@@ -13,6 +13,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: node tests/module-contract.mjs
+      - run: node tests/creature-ranges.mjs
       - run: python scripts/build-release.py --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY"
       - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
         env:
