@@ -31,12 +31,43 @@
       "SavingSettings": "Saving settings…",
       "SettingsSaved": "Settings saved.",
       "SettingsFailed": "Unable to save settings.",
-      "VisibilityHint": "Controls waiting artwork for both players and GM; GM range circles are unaffected."
+      "VisibilityHint": "Controls waiting artwork for both players and GM; GM range circles are unaffected.",
+      "TargetFilter": "Scene target filter",
+      "FilterHint": "All Eldritch Horror creatures on this scene ignore checked tokens. Hover to highlight. Changes apply immediately.",
+      "FilterEmpty": "No ordinary tokens in this scene.",
+      "FilterHidden": "hidden"
     },
     "Library": {
       "Title": "Eldritch Horror",
       "Back": "Back to list",
       "ToggleRanges": "Toggle creature ranges (GM only)"
+    },
+    "Braizer": {
+      "Description": "A tiny wandering magical spirit. It emits a crystal shimmer, rushes toward a nearby token and bursts. GM adjudicates effects manually.",
+      "Spawn": "Place Braizer",
+      "Reach": "Trigger radius",
+      "Light": "Light radius",
+      "Armed": "React to nearby tokens",
+      "Impact": "Explosion sound",
+      "Reset": "Rekindle spirit",
+      "ManualImpact": "GM adjudicates effects.",
+      "Phase": {
+        "idle": "Idle",
+        "charge": "Charging",
+        "dash": "Rushing",
+        "burst": "Burst",
+        "spent": "Extinguished"
+      },
+      "EnableImpact": "Enable explosion",
+      "DefaultSound": "Default module sound",
+      "ImpactVolume": "Explosion volume",
+      "Preview": "Listen (GM only)",
+      "StopPreview": "Stop preview",
+      "PreviewUnavailable": "Sound unavailable. Check the file path.",
+      "Flight": "Flight sound",
+      "FlightVolume": "Flight volume",
+      "EnableFlight": "Enable flight sound",
+      "SoundRadius": "Sound radius"
     }
   }
 }

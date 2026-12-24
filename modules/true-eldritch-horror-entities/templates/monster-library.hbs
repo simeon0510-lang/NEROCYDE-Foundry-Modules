@@ -6,7 +6,14 @@
     </button>
     <h3>{{monster.name}}</h3>
     {{> (lookup monster "template")}}
+
   {{else}}
+    <details data-target-filter>
+      <summary><i class="fa-solid fa-filter"></i> {{localize "Eldritch.WoodsFingers.TargetFilter"}} (<span data-target-filter-count>0</span>)</summary>
+      <p class="hint">{{localize "Eldritch.WoodsFingers.FilterHint"}}</p>
+      <div data-target-filter-list style="max-height:180px;overflow-y:auto"></div>
+      <p class="hint" data-target-filter-status aria-live="polite"></p>
+    </details>
     {{#each monsters}}
       <div>
         <button type="button" data-action="selectMonster" data-monster="{{id}}">

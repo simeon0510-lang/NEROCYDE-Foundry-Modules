@@ -1,3 +1,5 @@
+import { isTargetExcluded, targetFilterOptions, setExcludedTargets, highlightTarget, clearTargetHighlight, hasSceneTargetFilter, targetFilterChanged } from "./target-filter.mjs";
+import { BRAIZER, braizerMatches, braizerContext, spawnBraizer, applyBraizerSettings, resetBraizer, readBraizerForm, writeBraizerForm, BRAIZER_FIELDS, previewBraizerCue, stopBraizerPreview, syncBraizerPreviewVolume, claimBraizerController, braizerDiagnostic, isBraizerStunned, isBraizerStopping } from "./braizer.mjs";
 import { makeUnifiedFinger, continuousSpine, continuousSilhouette } from "./finger-mesh.mjs";
 import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
@@ -321,7 +323,7 @@ function pickPoint(callback) {
   pointPicker = new AbortController();
   const { signal } = pointPicker;
   const board = canvas.app.view;
-  ui.notifications.info(localize("ClickMap"));
+  panel?.setSaveStatus("ClickMap");
   const cancel = () => pointPicker.abort();
   document.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); }, { signal });
   board.addEventListener("pointerdown", event => {
@@ -336,21 +338,14 @@ function pickPoint(callback) {
   }, { signal, capture: true });
 }
 
-async function spawnAt(point) {
+export async function spawnAt(point) {
   if (!game.user.isGM || !canvas.ready) return;
   const scene = canvas.scene;
-  let actor = game.actors.find(actor => actor.flags[ID]?.woodsFingers === true);
-  if (!actor) {
-    const types = game.documentTypes.Actor;
-    actor = await Actor.create({
-      name: TITLE, type: types.includes("npc") ? "npc" : types[0],
-      img: "icons/svg/mystery-man.svg", flags: { [ID]: { woodsFingers: true } }
-    });
-  }
+  // Actorless tokens avoid assumptions about third-party game systems' Actor types or required fields.
   if (canvas.scene !== scene) return;
   const size = scene.grid.size;
   const [token] = await scene.createEmbeddedDocuments("Token", [{
-    name: TITLE, actorId: actor.id, x: Math.round(point.x - size / 2), y: Math.round(point.y - size / 2),
+    name: TITLE, actorId: null, texture: { src: "icons/svg/mystery-man.svg" }, x: Math.round(point.x - size / 2), y: Math.round(point.y - size / 2),
     width: 1, height: 1, level: canvas.level.id, alpha: 0, displayName: CONST.TOKEN_DISPLAY_MODES.NONE,
     displayBars: CONST.TOKEN_DISPLAY_MODES.NONE, sight: { enabled: false },
     flags: { [ID]: { woodsFingers: { reach: REACH, innerReach: REACH / 2, waitOutside: true, visibleWhileWaiting: true } } }
@@ -371,7 +366,7 @@ function eligibleWithinReach(token, target, reach) {
 }
 
 function isTarget(token, doc) {
-  return doc && doc !== token && !stateOf(doc) && !doc.hidden && doc.level === token.level;
+  return doc && doc !== token && !stateOf(doc) && !braizerMatches(doc) && !doc.hidden && !isTargetExcluded(token,doc) && doc.level === token.level;
 }
 
 function distanceBetween(origin, point) {
@@ -424,7 +419,7 @@ async function beginCapture(source, target, contact, state, spent) {
   pendingCaptures.set(target, source);
   try {
     await setMotion(source, reach, "capture", clampVector(currentVector(state), reachInPixels(source, reach)), to, STRIKE_DURATION, { armed: true, spent, targetId: target.id, capturePoint: contact });
-    if (stateOf(source)?.motion?.mode === "capture" && stateOf(source)?.motion?.targetId === target.id) await stopAmbushMovement(target, contact);
+    if (stateOf(source)?.motion?.mode === "capture" && stateOf(source)?.motion?.targetId === target.id && !isTargetExcluded(source,target)) await stopAmbushMovement(target, contact);
     return true;
   } finally { pendingCaptures.delete(target); }
 }
@@ -439,6 +434,9 @@ async function advanceAmbush(token, state) {
   });
   const progress = motionProgress(motion);
   const target = token.parent.tokens.get(motion.targetId);
+  if(target&&isTargetExcluded(token,target)&&["capture","grip","strike"].includes(motion.mode)){
+    return setMotion(token,reach,armed?"ambush":"hide",currentVector(state),ORIGIN,RETRACT_DURATION,{armed,spent,targetId:null});
+  }
   if (motion.mode === "capture") {
     if (progress < 1) return;
     if (eligibleWithinReach(token, target, contactReach)) {
@@ -518,9 +516,9 @@ async function command(token, mode, reach) {
 async function runCommand(token, mode, reach) {
   const state = stateOf(token);
   if (!game.user.isGM || token?.parent !== canvas.scene || !state) return;
-  if (mode === "sever" && !["grip", "capture"].includes(state.motion?.mode)) return ui.notifications.warn(localize("NoGrip"));
+  if (mode === "sever" && !["grip", "capture"].includes(state.motion?.mode)) return panel?.setSaveStatus("NoGrip");
   if (mode === "sever") return severGrip(token, gripOf(token));
-  if (["grip", "capture"].includes(state.motion?.mode) && mode !== "hide" && mode !== "sever") return ui.notifications.warn(localize("AlreadyGripping"));
+  if (["grip", "capture"].includes(state.motion?.mode) && mode !== "hide" && mode !== "sever") return panel?.setSaveStatus("AlreadyGripping");
   reach = readReachForCommand(state, reach);
   const from = clampVector(currentVector(state), reachInPixels(token, reach));
   const spent = state.spent ?? [];
@@ -532,13 +530,13 @@ async function runCommand(token, mode, reach) {
   if (mode === "extend" || mode === "strike") {
     const selected = game.user.targets.size === 1 ? [...game.user.targets][0] : null;
     const target = selectedPoint ?? selected?.center;
-    if (!target) return ui.notifications.warn(localize("NeedTarget"));
+    if (!target) return panel?.setSaveStatus("NeedTarget");
     const origin = tokenCenter(token);
     const vector = { x: target.x - origin.x, y: target.y - origin.y };
     const distance = Math.hypot(vector.x, vector.y);
     const grid = token.parent.grid;
     const limit = reachInPixels(token, reach);
-    if (mode === "strike" && !insideCircle(origin, target, limit)) return ui.notifications.warn(localize("OutOfReach"));
+    if (mode === "strike" && !insideCircle(origin, target, limit)) return panel?.setSaveStatus("OutOfReach");
     const scale = distance > limit ? limit / distance : 1;
     to = { x: vector.x * scale, y: vector.y * scale };
     if (mode === "extend") duration = Math.clamp(distance / grid.size * 450, 470, 3400);
@@ -546,10 +544,10 @@ async function runCommand(token, mode, reach) {
       const victim = selectedPoint ? canvas.tokens.placeables.find(candidate =>
         isTarget(token, candidate.document) && candidate.bounds.contains(target.x, target.y)) : selected;
       if (isTarget(token, victim?.document)) {
-        if (!eligibleWithinReach(token, victim.document, reach)) return ui.notifications.warn(localize("OutOfReach"));
+        if (!eligibleWithinReach(token, victim.document, reach)) return panel?.setSaveStatus("OutOfReach");
         targetId = victim.id;
       }
-      if (!clearPath(token, origin, target)) return ui.notifications.warn(localize("Blocked"));
+      if (!clearPath(token, origin, target)) return panel?.setSaveStatus("Blocked");
     }
   }
   await setMotion(token, reach, mode, from, to, duration, { armed, spent, targetId, settings: reach === reachOf(state) ? {} : { reach, innerReach: settingsOf({ ...state, reach }).innerReach } });
@@ -584,7 +582,8 @@ async function applyReachNow(token, value, innerReach, waitOutside, visibleWhile
 }
 function isStunned(token) {
   if (!token) return false;
-  if (pendingCaptures.has(token)) return true;
+  const pendingSource=pendingCaptures.get(token);
+  if ((pendingSource&&!isTargetExcluded(pendingSource,token)) || isBraizerStunned(token)) return true;
   const sources = token.parent?.tokens?.contents ?? [];
   return sources.some(source => {
     const state = stateOf(source), motion = state?.motion;
@@ -613,9 +612,15 @@ async function severGrip(token, expected) {
   }
 }
 
+Hooks.on("updateScene",(scene,changes,_options,userId)=>{
+ if(!targetFilterChanged(changes)||scene!==canvas.scene||!canvas.ready)return;
+ if(game.user.isGM&&(!userId||game.user.id===userId)){
+   for(const source of scene.tokens.contents)if(stateOf(source))checkAmbush(source);
+ }
+ if(panel?.rendered&&!panel.monster&&userId!==game.user.id)panel.renderTargetFilter(scene);
+});
 Hooks.on("preMoveToken", token => {
-  if (captureStops.has(token) || !isStunned(token)) return;
-  ui.notifications.warn(localize("Stunned"));
+  if (captureStops.has(token) || isBraizerStopping(token) || !isStunned(token)) return;
   return false;
 });
 
@@ -628,7 +633,7 @@ const WOODS_FINGERS = {
   template: `modules/${ID}/templates/woods-fingers.hbs`,
   matches: token => Boolean(stateOf(token))
 };
-const monsters = [WOODS_FINGERS];
+const monsters = [WOODS_FINGERS, BRAIZER];
 const creatureFor = token => monsters.find(monster => monster.matches(token));
 
 class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -636,18 +641,32 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "eldritch-monster-library", window: { title: LIBRARY_TITLE }, position: { width: 385, height: "auto" },
     actions: {
       selectMonster: function (_event, target) {
+        clearTargetHighlight();
+        stopBraizerPreview();
         this.monster = monsters.find(monster => monster.id === target.dataset.monster);
         return this.render();
       },
       browse: function () {
+        clearTargetHighlight();
+        stopBraizerPreview();
         pointPicker?.abort();
         this.monster = null;
         return this.render();
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
       saveReach: function () { return this.saveFormSettings(); },
-      spawn: function () { pickPoint(async point => { this.selected = (await spawnAt(point))?.id; this.render(); }); },
-      point: function () { pickPoint(point => { selectedPoint = point; ui.notifications.info(localize("PointSet")); }); },
+      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
+      previewBraizer: function (_event,target) { if(this.monster?.id==="braizer"&&game.user.isGM) return previewBraizerCue(this.element,target.dataset.cue); },
+      stopBraizerPreview: function () { stopBraizerPreview(); },
+      braizerDiagnostic: async function () {
+        const token=canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value);
+        if(!braizerMatches(token)||!game.user.isGM)return;
+        await claimBraizerController(token);
+        const status=this.element.querySelector("[data-braizer-diagnostic]");
+        if(status)status.textContent=braizerDiagnostic(token);
+      },
+      resetBraizer: async function () { const token=canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value); await this.saveFormSettings(token); await resetBraizer(token); return this.render(); },
+      point: function () { pickPoint(point => { selectedPoint = point; this.setSaveStatus("PointSet"); }); },
       command: async function (_event, target) {
         const token = canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value);
         if (!token || !await this.saveFormSettings(token)) return false;
@@ -671,7 +690,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       monster: this.monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
-      ...settingsOf(stateOf(selected)), rangesVisible: creatureRadiiVisible(),
+      ...(this.monster?.id === "braizer" ? braizerContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
       units: canvas.scene?.grid.units
     };
   }
@@ -682,43 +701,80 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     if (status) status.textContent = localize(key);
   }
   async saveFormSettings(token = canvas.scene?.tokens.get(this.element?.querySelector("[name=entity]")?.value)) {
-    if (!game.user.isGM || !token || !stateOf(token)) return false;
+    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token))) return false;
     const revision = ++this.settingsRevision;
-    const values = readSettingsForm(this.element);
+    const braizer = braizerMatches(token);
+    const values = braizer ? readBraizerForm(this.element) : readSettingsForm(this.element);
     this.setSaveStatus("SavingSettings");
     try {
-      const saved = await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
+      const saved = braizer ? await applyBraizerSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token.id) {
-        writeSettingsForm(this.element, settingsOf(stateOf(token)));
+        if (braizer) writeBraizerForm(this.element, braizerContext(token)); else writeSettingsForm(this.element, settingsOf(stateOf(token)));
         this.setSaveStatus(saved ? "SettingsSaved" : "SettingsFailed");
       }
       return saved;
     } catch (error) {
       console.error(`${TITLE} settings`, error);
       if (revision === this.settingsRevision) this.setSaveStatus("SettingsFailed");
-      ui.notifications.error(localize("SettingsFailed"));
       return false;
     }
   }
+  renderTargetFilter(scene) {
+    clearTargetHighlight();
+    const wrapper=this.element?.querySelector("[data-target-filter]");
+    const list=wrapper?.querySelector("[data-target-filter-list]");
+    if(!wrapper||!list)return;
+    list.replaceChildren();
+    const rows=targetFilterOptions(scene);
+    const title=wrapper.querySelector("[data-target-filter-count]");
+    const updateCount=()=>{if(title)title.textContent=String(list.querySelectorAll("input:checked").length);};
+    if(!rows.length){const text=document.createElement("p");text.className="hint";text.textContent=localize("FilterEmpty");list.append(text);}
+    for(const row of rows){
+      const label=document.createElement("label");label.style.display="flex";label.style.alignItems="center";label.style.gap="6px";
+      const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=row.id;checkbox.checked=row.excluded;
+      const name=document.createElement("span");name.textContent=row.name+(row.hidden?" ("+localize("FilterHidden")+")":"");
+      label.append(checkbox,name);list.append(label);
+      const show=()=>{const target=scene?.tokens.get(row.id);if(target)highlightTarget(target);};
+      label.addEventListener("pointerenter",show);label.addEventListener("pointerleave",clearTargetHighlight);
+      checkbox.addEventListener("focus",show);checkbox.addEventListener("blur",clearTargetHighlight);
+      checkbox.addEventListener("change",()=>{
+        updateCount();const ids=[...list.querySelectorAll("input:checked")].map(input=>input.value);
+        void setExcludedTargets(scene,ids).then(ok=>{if(!ok&&canvas.scene===scene)this.renderTargetFilter(scene);}).catch(error=>{console.warn("Eldritch filter",error);if(canvas.scene===scene){this.renderTargetFilter(scene);const status=this.element?.querySelector("[data-target-filter-status]");if(status)status.textContent=localize("SettingsFailed");}});
+      });
+    }
+    updateCount();
+    if(scene&&!hasSceneTargetFilter(scene)&&rows.some(row=>row.excluded))void setExcludedTargets(scene,rows.filter(row=>row.excluded).map(row=>row.id)).catch(console.warn);
+  }
   async _onRender(context, options) {
     await super._onRender(context, options);
+    const wrapper=this.element.querySelector("[data-target-filter]");
+    wrapper?.addEventListener("toggle",()=>{if(wrapper.open)this.renderTargetFilter(canvas.scene);else clearTargetHighlight();});
+    this.renderTargetFilter(canvas.scene);
     this.element.querySelector("[name=entity]")?.addEventListener("change", async event => {
+      stopBraizerPreview();
       this.selected = event.currentTarget.value;
       const revision = ++this.settingsRevision;
       const token = canvas.scene?.tokens.get(this.selected);
-      writeSettingsForm(this.element, settingsOf(stateOf(token)));
+      if (braizerMatches(token)) writeBraizerForm(this.element, braizerContext(token)); else writeSettingsForm(this.element, settingsOf(stateOf(token)));
       await waitForEntity(token);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token?.id) {
-        writeSettingsForm(this.element, settingsOf(stateOf(token)));
+        if (braizerMatches(token)) writeBraizerForm(this.element, braizerContext(token)); else writeSettingsForm(this.element, settingsOf(stateOf(token)));
         this.setSaveStatus("SettingsSaved");
       }
     });
-    for (const field of SETTING_FIELDS) {
+    if(this.monster?.id==="braizer"){
+      for(const [kind,field] of [["flight","braizerFlightVolume"],["impact","braizerImpactVolume"]]){
+        this.element.querySelector(`[name="${field}"]`)?.addEventListener("input",()=>syncBraizerPreviewVolume(this.element,kind));
+      }
+    }
+    for (const field of [...SETTING_FIELDS, ...BRAIZER_FIELDS]) {
       this.element.querySelector(`[name="${field}"]`)?.addEventListener("change", () => { void this.saveFormSettings(); });
     }
   }
 
   async _onClose(options) {
+    clearTargetHighlight();
+    stopBraizerPreview();
     pointPicker?.abort();
     ++this.settingsRevision;
     this.monster = null;
@@ -739,6 +795,8 @@ function openEntity(id) {
   pointPicker?.abort();
   panel ??= new MonsterLibrary();
   ++panel.settingsRevision;
+  stopBraizerPreview();
+  if(monster.id==="braizer")void claimBraizerController(canvas.scene?.tokens.get(id)).catch(console.warn);
   panel.monster = monster;
   panel.selected = id;
   panel.render({ force: true });

@@ -19,6 +19,7 @@ jobs:
       - run: node tests/finger-pose.mjs
       - run: node tests/entity-settings.mjs
       - run: node tests/finger-mesh.mjs
+      - run: node tests/braizer.mjs
       - run: python scripts/build-release.py --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY"
       - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
         env:

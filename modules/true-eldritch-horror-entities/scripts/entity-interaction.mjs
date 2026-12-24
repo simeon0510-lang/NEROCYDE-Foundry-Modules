@@ -30,7 +30,7 @@ export function installEntitySelectionGuard(TokenClass, TokenLayerClass, creatur
   // Reject direct clicks, hover outlines, HUD/config permissions, forced control and group selection.
   for (const method of ["_canControl", "_canHover", "_canView", "_canHUD", "_canConfigure"]) {
     guard(prototype, method, original => function(user, ...args) {
-      if (creatureFor(this.document) && !(user?.isGM ?? isGM())) return false;
+      if (creatureFor(this.document)) { if (!(user?.isGM ?? isGM())) return false; if (method === "_canView" && !this.actor) return Boolean(this.layer?.active ?? true); }
       return original.call(this, user, ...args);
     });
   }

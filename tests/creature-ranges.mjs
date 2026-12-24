@@ -23,7 +23,7 @@ source.object.center={x:110,y:100};ranges.refreshCreatureRadii();assert.deepEqua
 ranges.registerRangeProvider("future",t=>t.id==="edge"?{reach:2}:null);assert.equal(ranges.sceneRanges(scene,"one").length,3);
 game.user.isGM=false;assert.equal(ranges.toggleCreatureRadii(),false);ranges.refreshCreatureRadii();assert.equal(destroyed,1);game.user.isGM=true;
 const selected = doc=>({ id:doc.id, document:doc, center:doc.object.center });
-game.user.targets=new Set([selected(outside)]);await horror.command(source,"strike",4);assert.equal(warnings.at(-1),"Eldritch.WoodsFingers.OutOfReach");assert.equal(source.flags[id].woodsFingers.motion,undefined);
+game.user.targets=new Set([selected(outside)]);await horror.command(source,"strike",4);assert.equal(warnings.length,0,"out-of-range attempts do not display a toast");assert.equal(source.flags[id].woodsFingers.motion,undefined);
 game.user.targets=new Set([selected(boundary)]);await horror.command(source,"strike",4);assert.equal(source.flags[id].woodsFingers.motion.targetId,"edge");
 // A target leaves the circle after the virtual strike starts. It must not become gripped at impact.
 const state=source.flags[id].woodsFingers;state.motion.finishesAt=Date.now()-1;boundary.object.center={x:301,y:100};await horror.advanceAmbush(source,state);assert.equal(source.flags[id].woodsFingers.motion.targetId,null);
@@ -31,3 +31,19 @@ const state=source.flags[id].woodsFingers;state.motion.finishesAt=Date.now()-1;b
 source.flags[id].woodsFingers={reach:4,motion:{mode:"grip",targetId:"edge",to:{x:200,y:0},from:{x:200,y:0},duration:0}};await horror.advanceAmbush(source,source.flags[id].woodsFingers);assert.equal(source.flags[id].woodsFingers.motion.mode,"hide");
 await horror.applyReach(source,2);assert.equal(source.flags[id].woodsFingers.reach,2);assert.equal(ranges.sceneRanges(scene,"one").find(r=>r.tokenId==="source" && r.kind==="warning").radius,100);
 console.log("PASS: exact fantasy range boundary, GM-only overlays, future providers, moving target, held target leaving range, independent radius changes");
+
+const filter=await import("../modules/true-eldritch-horror-entities/scripts/target-filter.mjs");
+scene.flags={};scene.update=async patch=>{for(const [key,value] of Object.entries(patch)){const keys=key.split(".");let obj=scene;for(const k of keys.slice(0,-1))obj=obj[k]??={};obj[keys.at(-1)]=value;}return scene;};
+boundary.object.center={x:180,y:100};await filter.setExcludedTargets(source,[boundary.id]);assert.equal(horror.eligibleWithinReach(source,boundary,2),false);assert.equal(filter.isTargetExcluded(anotherLevel,boundary),true);
+await filter.setExcludedTargets(source,[]);assert.equal(horror.eligibleWithinReach(source,boundary,2),true);
+source.flags[id].woodsFingers={reach:4,motion:{mode:"grip",targetId:"edge",to:{x:80,y:0},from:{x:80,y:0},duration:0}};
+assert(horror.isStunned(boundary));const movementResults=(hooks.get("preMoveToken")??[]).map(fn=>fn(boundary));assert(movementResults.includes(false));assert.equal(warnings.length,0,"stunned token blocks movement silently");
+await filter.setExcludedTargets(source,[boundary.id]);assert(!horror.isStunned(boundary));
+console.log("PASS: Woods Fingers respects shared scene exclusions and movement is silently blocked");
+
+let hoverBox=null,hoverDestroyed=0;
+class HoverGraphics{lineStyle(){return this;}beginFill(){return this;}drawRoundedRect(...r){hoverBox=r;return this;}endFill(){return this;}destroy(){this.destroyed=true;hoverDestroyed++;}}
+PIXI.Graphics=HoverGraphics;boundary.width=boundary.height=1;
+filter.highlightTarget(boundary);assert(hoverBox&&hoverBox[2]>100);filter.clearTargetHighlight();assert(hoverDestroyed>0);
+hoverBox=null;game.user.isGM=false;filter.highlightTarget(boundary);assert.equal(hoverBox,null);game.user.isGM=true;
+console.log("PASS: hover highlights the actual target footprint for GM only and clears without selecting the token");
