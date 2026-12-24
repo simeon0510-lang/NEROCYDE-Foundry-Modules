@@ -1,3 +1,4 @@
+import { installEntityDoubleClick } from "./entity-interaction.mjs";
 import { radiusInPixels, tokenCenter, insideCircle, withinCreatureReach, clampVector, registerRangeProvider, toggleCreatureRadii, creatureRadiiVisible } from "./creature-ranges.mjs";
 
 const ID = "true-eldritch-horror-entities";
@@ -557,9 +558,11 @@ const WOODS_FINGERS = {
   id: "woods-fingers",
   name: TITLE,
   description: `${LABEL}.Description`,
-  template: `modules/${ID}/templates/woods-fingers.hbs`
+  template: `modules/${ID}/templates/woods-fingers.hbs`,
+  matches: token => Boolean(stateOf(token))
 };
 const monsters = [WOODS_FINGERS];
+const creatureFor = token => monsters.find(monster => monster.matches(token));
 
 class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -595,7 +598,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext() {
     if (!this.monster) return { monsters, rangesVisible: creatureRadiiVisible() };
-    const entities = (canvas.scene?.tokens.contents ?? []).filter(token => stateOf(token));
+    const entities = (canvas.scene?.tokens.contents ?? []).filter(token => this.monster.matches(token));
     const selected = entities.find(token => token.id === this.selected) ?? entities[0];
     return {
       monster: this.monster,
@@ -626,6 +629,24 @@ function open() {
   return panel.render({ force: true });
 }
 
+function openEntity(id) {
+  if (!game.user.isGM) return false;
+  const monster = creatureFor(canvas.scene?.tokens.get(id));
+  if (!monster) return false;
+  pointPicker?.abort();
+  panel ??= new MonsterLibrary();
+  panel.monster = monster;
+  panel.selected = id;
+  panel.render({ force: true });
+  return true;
+}
+// Setup runs after system token-class registration but before the scene builds its click callbacks.
+Hooks.once("setup", () => {
+  if (!installEntityDoubleClick(CONFIG.Token.objectClass, creatureFor, openEntity, () => game.user.isGM)) {
+    console.warn("Eldritch Horror | Token double-click handler unavailable");
+  }
+});
+
 Hooks.once("init", () => {
   game.settings.registerMenu(ID, "monsterLibrary", {
     name: LIBRARY_TITLE, label: LIBRARY_TITLE, icon: "fa-solid fa-book", type: MonsterLibrary, restricted: true
@@ -635,12 +656,9 @@ Hooks.once("init", () => {
   game.keybindings.register(ID, "toggleRanges", { name: "Eldritch.Library.ToggleRanges", editable: [{ key: "KeyJ", modifiers: ["Shift"] }], restricted: true, onDown: toggleCreatureRadii });
   if (module) module.api = { open, isStunned, registerRangeProvider, toggleCreatureRadii, creatureLibrary: {
     id: ID, label: LIBRARY_TITLE,
-    list: scene => (scene?.tokens.contents ?? []).filter(token => Boolean(stateOf(token))).map(token => ({ id: token.id, name: token.name, img: token.texture?.src })),
+    list: scene => (scene?.tokens.contents ?? []).filter(creatureFor).map(token => ({ id: token.id, name: token.name, img: token.texture?.src })),
     open,
-    openEntity: id => {
-      if (!game.user.isGM || !stateOf(canvas.scene?.tokens.get(id))) return false;
-      panel ??= new MonsterLibrary(); panel.monster = WOODS_FINGERS; panel.selected = id; panel.render({ force: true }); return true;
-    }
+    openEntity
   } };
 });
 
