@@ -1,3 +1,4 @@
+import { waitingVector, fingerBend } from "./finger-pose.mjs";
 import { contactSettings, movementContact } from "./contact-zones.mjs";
 import { installEntityDoubleClick, installEntitySelectionGuard } from "./entity-interaction.mjs";
 import { radiusInPixels, tokenCenter, insideCircle, withinCreatureReach, clampVector, registerRangeProvider, toggleCreatureRadii, creatureRadiiVisible } from "./creature-ranges.mjs";
@@ -201,11 +202,7 @@ function updateVisual(token, visual) {
   const tipWidth = Math.min(length, grid * 0.37);
   const shaftLength = length - tipWidth * 0.79;
   const elapsed = progress * (state.motion?.duration ?? 0);
-  const straightness = state.motion?.mode === "grip" ? 1 : ["strike", "capture"].includes(state.motion?.mode)
-    ? ease(Math.clamp((elapsed - WINDUP) / (IMPACT - WINDUP), 0, 1))
-    : 0;
-  const bend = Math.min(length * 0.34, grid * 0.30)
-    * (1 - ease(Math.min(length / (grid * 2.4), 1))) * (1 - straightness);
+  const bend = fingerBend(state.motion?.mode, length, grid, elapsed, WINDUP, IMPACT);
   arm.position.set(x, y);
   const elevation = armElevation(token, x, y, vector, bend + thickness);
   if (arm.elevation !== elevation) {
@@ -491,8 +488,8 @@ async function advanceAmbush(token, state) {
     }
     const warning = waitOutside ? findAmbushTarget(token, origin, radius, spent) : null;
     if (warning) {
-      const point = tokenCenter(warning), to = { x: point.x-origin.x, y: point.y-origin.y };
-      const following = distanceBetween(motion.to, to) > (visibleWhileWaiting ? token.parent.grid.size * 0.15 : 2);
+      const point = tokenCenter(warning), to = waitingVector({ x: point.x-origin.x, y: point.y-origin.y }, token.parent.grid.size);
+      const following = distanceBetween(motion.to, to) > (visibleWhileWaiting ? Math.max(2, token.parent.grid.size * 0.04) : 2);
       if (motion.mode !== "watch" || (following && (!visibleWhileWaiting || progress === 1))) {
         return setMotion(token, reach, "watch", currentVector(state), to, visibleWhileWaiting ? 650 : 120, { armed, spent });
       }

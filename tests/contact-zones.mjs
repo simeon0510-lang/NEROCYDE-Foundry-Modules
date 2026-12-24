@@ -17,7 +17,7 @@ const entry=zones.firstCircleEntry(origin,{x:-150,y:0},{x:150,y:0},100);assert(e
 assert.equal(zones.movementContact(origin,100,[{point:{x:-150,y:0},sameLevel:true},{point:{x:150,y:0},sameLevel:true,teleport:true}]),null);
 let read=()=>source.flags[ID].woodsFingers;
 await horror.advanceAmbush(source,read());assert.equal(read().motion.mode,"watch");assert.equal(horror.isStunned(player),false);assert.equal(ranges.sceneRanges(scene,"one").length,2);
-await horror.applyReach(source,4,2,true,false);player.x=160;player.object.center={x:160,y:0};await horror.advanceAmbush(source,read());assert.equal(read().motion.mode,"watch");assert.equal(read().motion.to.x,160);assert.equal(read().visibleWhileWaiting,false);
+await horror.applyReach(source,4,2,true,false);player.x=160;player.object.center={x:160,y:0};await horror.advanceAmbush(source,read());assert.equal(read().motion.mode,"watch");assert(read().motion.to.x > 0 && read().motion.to.x < 160*0.6);assert.equal(read().visibleWhileWaiting,false);
 // The incoming move crosses the contact zone completely between frames. The game records
 // the entry position and immediately stuns, then ends the route at that contact.
 player.x=150;player.object.center={x:150,y:0};
