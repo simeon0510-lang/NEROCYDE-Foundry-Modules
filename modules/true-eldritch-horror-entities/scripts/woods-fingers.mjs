@@ -1,6 +1,6 @@
 import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
-import { contactSettings, movementContact } from "./contact-zones.mjs";
+import { contactSettings, movementContact, waitingArtworkVisible } from "./contact-zones.mjs";
 import { installEntityDoubleClick, installEntitySelectionGuard } from "./entity-interaction.mjs";
 import { radiusInPixels, tokenCenter, insideCircle, withinCreatureReach, clampVector, registerRangeProvider, toggleCreatureRadii, creatureRadiiVisible } from "./creature-ranges.mjs";
 
@@ -185,7 +185,7 @@ function updateVisual(token, visual) {
       releaseButton.scale.set(scale);
     }
   }
-  const visibleDuringWatch = state.motion?.mode !== "watch" || settingsOf(state).visibleWhileWaiting || game.user.isGM;
+  const visibleDuringWatch = waitingArtworkVisible(state);
   shadow.visible = visibleDuringWatch;
   if (!visibleDuringWatch) { arm.visible = false; badge.visible = false; if (releaseButton) releaseButton.visible = false; return; }
   shadow.position.set(x, y);

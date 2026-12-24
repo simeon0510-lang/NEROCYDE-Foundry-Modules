@@ -31,3 +31,7 @@ await horror.applyReach(source,4,2,false);assert.equal(ranges.sceneRanges(scene,
 source.flags[ID].woodsFingers=structuredClone(state);player.x=210;player.object.center={x:210,y:0};await horror.advanceAmbush(source,read());assert.equal(read().motion.mode,"ambush");
 player.x=40;player.object.center={x:40,y:0};source.object.checkCollision=()=>true;await horror.advanceAmbush(source,read());assert.equal(read().motion.mode,"ambush");
 console.log("PASS: defaults, colored zones, non-stunning outer warning, fast path entry, immediate stun before stopping movement, per-creature bypass, out-of-range and blocked cases");
+
+for(const mode of ["watch","ambush"]){assert.equal(zones.waitingArtworkVisible({visibleWhileWaiting:false,motion:{mode}}),false);assert.equal(zones.waitingArtworkVisible({visibleWhileWaiting:true,motion:{mode}}),true);}
+for(const mode of ["capture","strike","grip","extend"]){assert.equal(zones.waitingArtworkVisible({visibleWhileWaiting:false,motion:{mode}}),true);}
+console.log("PASS: waiting artwork hidden for all viewers, visible on attack; radius overlay independent");

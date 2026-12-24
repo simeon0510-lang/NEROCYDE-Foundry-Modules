@@ -30,7 +30,8 @@
       "SettingsAutoSave": "Changes save automatically.",
       "SavingSettings": "Saving settings…",
       "SettingsSaved": "Settings saved.",
-      "SettingsFailed": "Unable to save settings."
+      "SettingsFailed": "Unable to save settings.",
+      "VisibilityHint": "Controls waiting artwork for both players and GM; GM range circles are unaffected."
     },
     "Library": {
       "Title": "Eldritch Horror",

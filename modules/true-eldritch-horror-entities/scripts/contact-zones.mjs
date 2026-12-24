@@ -33,3 +33,10 @@ export function movementContact(origin, radius, positions) {
   }
   return null;
 }
+
+// The visibility toggle controls the artwork for every viewer, including the GM.
+// GM radius overlays are independent, and capture/strike/grip always reveal the entity.
+export function waitingArtworkVisible(state) {
+  const mode = state?.motion?.mode;
+  return !["watch", "ambush"].includes(mode) || contactSettings(state).visibleWhileWaiting;
+}
