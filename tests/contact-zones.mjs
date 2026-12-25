@@ -10,7 +10,7 @@ globalThis.game={user:{id:"gm",isGM:true,targets:new Set()},users:{activeGM:{id:
 globalThis.canvas={scene,ready:true,level:{id:"one"},tokens:{placeables:[source.object,player.object]}};
 globalThis.CONFIG={Token:{movement:{actions:{teleport:{teleport:true},walk:{}}}}};globalThis.foundry={applications:{api:{ApplicationV2:class{},HandlebarsApplicationMixin:x=>x}}};globalThis.ui={notifications:{warn(){}}};
 const zones=await import("../modules/true-eldritch-horror-entities/scripts/contact-zones.mjs");const ranges=await import("../modules/true-eldritch-horror-entities/scripts/creature-ranges.mjs");const horror=await import("../modules/true-eldritch-horror-entities/scripts/woods-fingers.mjs");
-assert.deepEqual(zones.contactSettings({reach:4}),{reach:4,innerReach:2,waitOutside:true,visibleWhileWaiting:true,showSpawnShadow:false,contactReach:2});
+assert.deepEqual(zones.contactSettings({reach:4}),{reach:4,innerReach:2,waitOutside:true,visibleWhileWaiting:true,showSpawnShadow:false,screenEffects:true,contactReach:2});
 assert.equal(zones.contactSettings({reach:4,innerReach:8}).innerReach,4);
 assert.equal(zones.contactSettings({reach:4,innerReach:1,waitOutside:false}).contactReach,4);
 const entry=zones.firstCircleEntry(origin,{x:-150,y:0},{x:150,y:0},100);assert(entry.x>=-100 && entry.x<-98);
@@ -23,7 +23,23 @@ await horror.applyReach(source,4,2,true,false);player.x=160;player.object.center
 player.x=150;player.object.center={x:150,y:0};
 horror.queueMovementContact(player,{origin:{x:-150,y:0,level:"one"},passed:{waypoints:[{x:150,y:0,level:"one",action:"walk"}]}});
 await new Promise(resolve=>setTimeout(resolve,10));assert.equal(read().motion.mode,"capture");assert.equal(horror.isStunned(player),true);assert(Math.abs(player.x)<=100);
-read().motion.finishesAt=Date.now()-1;await horror.advanceAmbush(source,read());assert.equal(read().motion.mode,"grip");
+const capture=read().motion,impactAt=capture.start+zones.WOODS_STRIKE.impact,played=[];
+game.audio={locked:false,environment:{},play(path,opts){played.push({path,opts});return Promise.resolve();}};
+const visual={};assert.equal(zones.woodsImpactAt(capture),impactAt);
+assert(!zones.woodsImpactOccurred(capture,impactAt-1));assert(zones.woodsImpactOccurred(capture,impactAt));
+horror.syncStrikeImpact(source,capture,visual,capture.start);
+horror.syncStrikeImpact(source,capture,visual,capture.start+zones.WOODS_STRIKE.windup);
+horror.syncStrikeImpact(source,capture,visual,impactAt-1);
+assert.deepEqual(played.map(x=>x.path.split("/").at(-1)),["woods-fingers-creak.wav","woods-fingers-swish.wav"]);
+horror.syncStrikeImpact(source,capture,visual,impactAt);horror.syncStrikeImpact(source,capture,visual,impactAt+10);
+assert.equal(played.filter(x=>x.path.endsWith("impact.mp3")).length,1);assert.equal(played.at(-1).opts.offset,0);assert.equal(visual.screenImpactKey,String(impactAt));
+game.time.serverTime=capture.start+capture.duration;await horror.advanceAmbush(source,read());
+assert.equal(read().motion.mode,"grip");assert.equal(read().motion.impactAt,impactAt);
+horror.syncStrikeImpact(source,read().motion,visual,game.time.serverTime);horror.syncStrikeImpact(source,read().motion,{},game.time.serverTime);
+assert.equal(played.filter(x=>x.path.endsWith("impact.mp3")).length,1);
+horror.syncStrikeImpact(source,{mode:"grip",targetId:player.id,start:game.time.serverTime},{},game.time.serverTime);
+assert.equal(played.filter(x=>x.path.endsWith("impact.mp3")).length,1,"legacy grip must not replay unknown impact");
+console.log("PASS: real capture event stamps, shared visual/audio impact, exactly one approved strike sound, no replay after grip/reload.");
 // Disable warning for this creature only and test full outer contact.
 source.flags[ID].woodsFingers=structuredClone(state);player.x=150;player.object.center={x:150,y:0};player.movement.state="pending";
 await horror.applyReach(source,4,2,false);assert.equal(ranges.sceneRanges(scene,"one").length,1);await horror.advanceAmbush(source,read());assert.equal(read().motion.mode,"capture");assert.equal(horror.isStunned(player),true);

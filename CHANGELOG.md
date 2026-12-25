@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.16
+
+### Eldritch Horror 0.7.0
+
+- Added optional per-entity **Screen Effects**, default on, scoped to the affected player's owned token. Selecting a token lets the GM preview that token's local effect; deselecting closes only the GM preview. Overlays never capture pointer input, and reduced-motion preferences disable disruptive movement.
+- Woods Fingers uses one red edge flash and a short damped map jolt synchronized with the original impact sound and actual contact on the shared server-clock timeline. The subtle held vignette disappears immediately on release. Reloading never replays an old impact.
+- The Drowned uses gentle map-only animated refraction and soft haze, with a static accessibility/performance fallback. Carrion Witness uses a red panic vignette and small caw-linked map shake; the panic subsides gradually after Aggro and leaves a residual until cleared.
+- The Burrower surrounds the game viewport with grasping hands, leaving clear windows around the actual affected token(s) as the camera pans or zooms. The effect disappears on release.
+- The GM's separate **Clear Screen Effect** button appears above the affected token, never releases its movement hold, and clears only that token's visual effects. Drowned and Carrion residual effects remain until cleared; a genuinely new encounter may trigger a new effect.
+- Braizer is single-use: its collision consumes only the source token, releases its movement lock, and creates a detached synchronized fire burst and explosion sound that survive source removal. Its heat vignette holds for two seconds and fades automatically over 1.8 seconds; it needs no manual screen clear.
+- Added regression coverage for ownership, GM POV, screen-effect visibility and clearing, impact/audio synchronization, source deletion, bounded transient scene records, residual fade, and legacy states.
+
+No other module versions changed.
+
 ## v0.1.15
 
 ### Eldritch Horror 0.6.0

@@ -10,7 +10,7 @@ export function soundPath(value) {
 }
 export function volumePercent(value,fallback=70){return value===undefined||value===null||value===""||!Number.isFinite(Number(value))?fallback:Math.round(Math.max(0,Math.min(100,Number(value))));}
 export function braizerSettings(state) {
-  return { reach:clamp(state?.reach,0.5,50,3), lightRadius:clamp(state?.lightRadius,0.5,10,2), armed:state?.armed!==false,
+  return { reach:clamp(state?.reach,0.5,50,3), lightRadius:clamp(state?.lightRadius,0.5,10,2), armed:state?.armed!==false,screenEffects:state?.screenEffects!==false,
     flightEnabled:state?.flightEnabled!==false, impactEnabled:state?.impactEnabled!==false, flightVolume:volumePercent(state?.flightVolume,45), impactVolume:volumePercent(state?.impactVolume), soundRadius:clamp(state?.soundRadius,0.5,100,10), flightAudio:soundPath(state?.flightAudio), impactAudio:soundPath(state?.impactAudio) };
 }
 export const BRAIZER_AUDIO_DEFAULTS=Object.freeze({flight:"modules/true-eldritch-horror-entities/assets/braizer-flight.mp3",impact:"modules/true-eldritch-horror-entities/assets/braizer-explosion.mp3"});
@@ -60,3 +60,18 @@ export function dashPosition(state,now,fallback){
 }
 
 export function phaseProgress(state, now) {const duration=timing[state?.phase]??0;return duration?Math.max(0,Math.min(1,(now-Number(state.startedAt||now))/duration)):1;}
+
+// Scene-scoped, bounded impact records survive the consumed token document.
+// The screen stays warm for 2 seconds, then fades over 1.8 seconds.
+export const BRAIZER_SCREEN_HOLD=2000,BRAIZER_SCREEN_FADE=1800,BRAIZER_IMPACT_LIFETIME=BRAIZER_SCREEN_HOLD+BRAIZER_SCREEN_FADE;
+export function braizerImpacts(scene,at){
+  const entries=scene?.flags?.[ID]?.braizerImpacts;
+  return (Array.isArray(entries)?entries:[]).filter(e=>e&&typeof e.id==="string"&&Number.isFinite(e.at)&&e.point&&Number.isFinite(e.point.x)&&Number.isFinite(e.point.y)&&at-e.at<BRAIZER_IMPACT_LIFETIME&&at-e.at>=-1000);
+}
+export function braizerScreenStrength(event,at){
+  const elapsed=Math.max(0,at-event.at);return elapsed<BRAIZER_SCREEN_HOLD?1:Math.max(0,1-(elapsed-BRAIZER_SCREEN_HOLD)/BRAIZER_SCREEN_FADE);
+}
+export function braizerImpactRecord(source,state,point,targetId,at){
+  const settings=braizerSettings(state);
+  return {id:source.id+":"+String(state.startedAt??at),sourceId:source.id,at,level:source.level,elevation:source.elevation??0,point:{x:point.x,y:point.y},targetId:targetId??null,screenEffects:settings.screenEffects,impactEnabled:settings.impactEnabled,impactVolume:settings.impactVolume,impactAudio:settings.impactAudio,hidden:Boolean(source.hidden)};
+}

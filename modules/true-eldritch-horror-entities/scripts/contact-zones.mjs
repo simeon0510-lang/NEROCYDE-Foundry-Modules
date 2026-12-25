@@ -5,7 +5,7 @@ export function contactSettings(state, fallback = 4) {
   const inner = Number(state?.innerReach);
   const innerReach = Number.isFinite(inner) && inner > 0 ? Math.min(reach, Math.max(0.5, inner)) : Math.max(0.5, reach / 2);
   const waitOutside = state?.waitOutside !== false;
-  return { reach, innerReach, waitOutside, visibleWhileWaiting: state?.visibleWhileWaiting !== false, showSpawnShadow: state?.showSpawnShadow === true, contactReach: waitOutside ? innerReach : reach };
+  return { reach, innerReach, waitOutside, visibleWhileWaiting: state?.visibleWhileWaiting !== false, showSpawnShadow: state?.showSpawnShadow === true, screenEffects:state?.screenEffects!==false, contactReach: waitOutside ? innerReach : reach };
 }
 // Intersect a virtual token's traveled segment with the contact circle. A tiny inward
 // offset keeps the rounded scene placement on the inside of the circle.
@@ -44,3 +44,23 @@ export function waitingArtworkVisible(state) {
 // Spawn shadow is an opt-in visual aid. It must not bypass hidden waiting art
 // or the native hidden-token setting. Legacy entities have no explicit flag.
 export function spawnShadowVisible(state,hidden=false){return !hidden&&state?.showSpawnShadow===true&&waitingArtworkVisible(state);}
+
+// One server-clock timeline shared by the rendered finger, local audio, and
+// puncture screen FX. The impact timestamp survives capture -> grip.
+export const WOODS_STRIKE=Object.freeze({windup:1450,impact:1580,recover:1670,duration:2180});
+export function woodsImpactAt(motion){
+  if(Number.isFinite(motion?.impactAt))return motion.impactAt;
+  if(["capture","strike"].includes(motion?.mode)&&Number.isFinite(motion.start))return motion.start+WOODS_STRIKE.impact;
+  return null; // legacy persistent grip has no trustworthy audible impact time
+}
+export function woodsImpactOccurred(motion,at){
+  if(motion?.mode==="grip")return true;
+  return motion?.mode==="capture"&&Boolean(motion.targetId)&&Number.isFinite(woodsImpactAt(motion))&&at>=woodsImpactAt(motion);
+}
+export function woodsCueAt(motion,at){
+  if(!["strike","capture","grip"].includes(motion?.mode))return null;
+  const impact=woodsImpactAt(motion),elapsed=at-Number(motion.start);
+  if((motion.mode==="grip"||motion.mode==="capture"&&motion.targetId)&&impact!==null&&at>=impact)return {cue:"impact",stamp:impact,offset:at-impact};
+  if(motion.mode==="grip"||!Number.isFinite(elapsed)||elapsed<0)return null;
+  return elapsed<WOODS_STRIKE.windup?{cue:"creak",stamp:motion.start,offset:elapsed}:{cue:"swish",stamp:motion.start,offset:elapsed-WOODS_STRIKE.windup};
+}

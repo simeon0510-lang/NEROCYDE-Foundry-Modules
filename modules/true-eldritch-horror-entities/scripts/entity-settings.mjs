@@ -10,7 +10,7 @@ export function withEntityOperation(token, operation) {
   return result;
 }
 export function waitForEntity(token) { return tails.get(token)?.catch(() => {}) ?? Promise.resolve(); }
-export const SETTING_FIELDS = ["reach", "innerReach", "waitOutside", "visibleWhileWaiting", "showSpawnShadow"];
+export const SETTING_FIELDS = ["reach", "innerReach", "waitOutside", "visibleWhileWaiting", "showSpawnShadow", "screenEffects"];
 export function readSettingsForm(element) {
   return Object.fromEntries(SETTING_FIELDS.map(name => {
     const input = element.querySelector(`[name="${name}"]`);

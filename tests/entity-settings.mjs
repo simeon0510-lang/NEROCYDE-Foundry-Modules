@@ -15,13 +15,15 @@ globalThis.game={user:{isGM:true,targets:new Set()},time:{serverTime:1000},i18n:
 const horror=await import("../modules/true-eldritch-horror-entities/scripts/woods-fingers.mjs");for(const fn of inits)fn();
 const panel=new (menus.get("monsterLibrary"))();panel.monster={matches:()=>true};panel.selected="a";
 const template=fs.readFileSync(new URL("../modules/true-eldritch-horror-entities/templates/woods-fingers.hbs",import.meta.url),"utf8");
-const fields={entity:new Input("select","a"),reach:new Input("number",4),innerReach:new Input("number",2),waitOutside:new Input("checkbox",true),visibleWhileWaiting:new Input("checkbox",true),showSpawnShadow:new Input("checkbox",false)};
+const fields={entity:new Input("select","a"),reach:new Input("number",4),innerReach:new Input("number",2),waitOutside:new Input("checkbox",true),visibleWhileWaiting:new Input("checkbox",true),showSpawnShadow:new Input("checkbox",false),screenEffects:new Input("checkbox",true)};
 for(const name of Object.keys(fields))assert(template.includes(`name="${name}"`));
 const status={textContent:""};panel.element={querySelector(selector){if(selector==="[data-settings-status]")return status;const m=selector.match(/name=(?:"([^"]+)"|([^\]]+))/);return fields[m?.[1]??m?.[2]];}};
 await panel._onRender(await panel._prepareContext(),{});
 const saved=t=>t.flags[id].woodsFingers;
-assert.equal((await panel._prepareContext()).showSpawnShadow,false);const motionBefore=structuredClone(saved(a).motion);
+assert.equal((await panel._prepareContext()).showSpawnShadow,false);assert.equal((await panel._prepareContext()).screenEffects,true);const motionBefore=structuredClone(saved(a).motion);
 await fields.showSpawnShadow.change(true);await waitForEntity(a);assert.equal(saved(a).showSpawnShadow,true);assert.equal(saved(b).showSpawnShadow,undefined);assert.deepEqual(saved(a).motion,motionBefore);
+await fields.screenEffects.change(false);await waitForEntity(a);assert.equal(saved(a).screenEffects,false);assert.equal(saved(b).screenEffects,undefined);assert.deepEqual(saved(a).motion,motionBefore);
+await fields.screenEffects.change(true);await waitForEntity(a);assert.equal(saved(a).screenEffects,true);
 await fields.showSpawnShadow.change(false);await waitForEntity(a);assert.equal(saved(a).showSpawnShadow,false);assert.deepEqual(saved(a).motion,motionBefore);
 // Direct checkbox events save without an Apply click. Commands must see the persisted settings.
 await fields.visibleWhileWaiting.change(false);await waitForEntity(a);assert.equal(saved(a).visibleWhileWaiting,false);assert.equal(saved(b).visibleWhileWaiting,true);
@@ -40,4 +42,4 @@ await Promise.all([withEntityOperation(a,()=>writeEntityFields(a,id,{motion:{mod
 assert.equal(saved(a).reach,9);assert.equal(saved(a).innerReach,4);assert.equal(saved(a).waitOutside,false);assert.equal(saved(a).visibleWhileWaiting,false);
 assert(patchLog.every(([,patch])=>Object.keys(patch).every(key=>key.startsWith(prefix))));
 const reopened=await panel._prepareContext();assert.equal(reopened.visibleWhileWaiting,false);assert.equal(reopened.reach,9);
-console.log("PASS: actual form event bindings autosave five controls including opt-in spawn shadow, rapid toggles, isolated entities, commands flush settings, reopening and concurrent animation preserve values");
+console.log("PASS: actual form event bindings autosave six controls including opt-in spawn shadow and screen effects, rapid toggles, isolated entities, commands flush settings, reopening and concurrent animation preserve values");

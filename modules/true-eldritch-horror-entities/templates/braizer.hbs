@@ -11,7 +11,8 @@
   <div class="form-group"><label>{{localize "Eldritch.Braizer.Impact"}}</label><div class="form-fields"><input name="braizerImpactEnabled" type="checkbox" {{checked impactEnabled}} aria-label="{{localize 'Eldritch.Braizer.EnableImpact'}}"><input name="braizerImpact" type="text" value="{{impactAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
   <div class="form-group"><label>{{localize "Eldritch.Braizer.ImpactVolume"}}</label><div class="form-fields"><input name="braizerImpactVolume" type="range" min="0" max="100" step="1" value="{{impactVolume}}"><output data-braizer-volume="impact">{{impactVolume}}%</output><button type="button" data-action="previewBraizer" data-cue="impact" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
   <button type="button" data-action="stopBraizerPreview"><i class="fa-solid fa-stop"></i> {{localize "Eldritch.Braizer.StopPreview"}}</button>
-  <p class="hint">{{localize phaseLabel}} · {{localize "Eldritch.Braizer.ManualImpact"}}</p>
+  <p class="hint">{{localize phaseLabel}} В· {{localize "Eldritch.Braizer.ManualImpact"}}</p>
+  <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="braizerScreenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
   <button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>
   <p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p>
   <button type="button" data-action="braizerDiagnostic"><i class="fa-solid fa-stethoscope"></i> Check automation</button>

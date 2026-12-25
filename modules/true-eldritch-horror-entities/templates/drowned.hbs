@@ -19,7 +19,8 @@
   <div class="form-group"><label>{{localize "Eldritch.Drowned.GazeSound"}}</label><div class="form-fields"><input name="drownedGazeEnabled" type="checkbox" {{checked gazeEnabled}} aria-label="{{localize 'Eldritch.Drowned.GazeSound'}}"><input name="drownedGaze" type="text" value="{{gazeAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
   <div class="form-group"><label>{{localize "Eldritch.Drowned.GazeVolume"}}</label><div class="form-fields"><input name="drownedGazeVolume" type="range" min="0" max="100" step="1" value="{{gazeVolume}}"><output data-drowned-gaze-volume>{{gazeVolume}}%</output><button type="button" data-action="previewDrownedGaze" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
   <button type="button" data-action="stopDrownedPreview"><i class="fa-solid fa-stop"></i> {{localize "Eldritch.Braizer.StopPreview"}}</button>
-  <p class="hint">{{localize phaseLabel}} Р В РІР‚в„ўР вЂ™Р’В· {{localize "Eldritch.Drowned.Hint"}}</p>
+  <p class="hint">{{localize phaseLabel}} Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· {{localize "Eldritch.Drowned.Hint"}}</p>
+  <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="drownedScreenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
   <button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>
   <p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p>
   {{else}}<p class="hint">{{localize "Eldritch.Drowned.PickPoint"}}</p>{{/if}}

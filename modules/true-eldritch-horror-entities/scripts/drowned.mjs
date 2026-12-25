@@ -104,7 +104,7 @@ export function claimDrownedController(token){
     return true;
   }).then(ok=>{scan();return ok;});
 }
-const fields={drownedPresence:"presence",drownedAggro:"aggro",drownedSoundRadius:"soundRadius",drownedArmed:"armed",drownedVisible:"visibleWhileWaiting",
+const fields={drownedPresence:"presence",drownedAggro:"aggro",drownedSoundRadius:"soundRadius",drownedArmed:"armed",drownedScreenEffects:"screenEffects",drownedVisible:"visibleWhileWaiting",
   drownedSize:"size",drownedRise:"riseSeconds",drownedSink:"sinkSeconds",drownedRaise:"raiseSeconds",
   drownedGlowEnabled:"glowEnabled",drownedGlowStrength:"glowStrength",drownedStunEnabled:"stunEnabled",drownedBubbleEnabled:"bubbleEnabled",drownedBubble:"bubbleAudio",drownedVolume:"bubbleVolume",drownedGazeEnabled:"gazeEnabled",drownedGaze:"gazeAudio",drownedGazeVolume:"gazeVolume"};
 export const DROWNED_FIELDS=Object.keys(fields);

@@ -1,0 +1,76 @@
+/* Player-local horror presentation; UI remains independent of the map. */
+.eldritch-screen-effect { position:fixed;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;animation:eldritch-screen-enter .65s ease-out backwards; }
+.eldritch-screen-effect *, .eldritch-screen-effect *::before,.eldritch-screen-effect *::after{pointer-events:none!important}
+.eldritch-screen-veil,.eldritch-screen-water,.eldritch-screen-handfield{position:absolute;inset:0;width:100%;height:100%}
+@keyframes eldritch-screen-enter{from{opacity:0}to{opacity:1}}
+.eldritch-screen-handfield{animation:eldritch-hand-enter 1s cubic-bezier(.15,.55,.2,1) both;}
+@keyframes eldritch-hand-enter{from{opacity:0}to{opacity:1}}
+.eldritch-screen-burrower .eldritch-screen-veil{background:transparent}
+/* Waterlogged, irregular flowing haze. No rings, geometric artwork or movement
+   of the canvas itself; the actual map is refracted behind a crisp UI. */
+.eldritch-screen-drowned .eldritch-screen-veil{
+  background:radial-gradient(ellipse at 38% 30%,rgba(139,199,204,.065) 20%,rgba(107,159,167,.15) 70%,rgba(155,205,213,.38) 100%);
+  box-shadow:inset 0 0 13vmin 2vmin #7caeb442;
+}
+.eldritch-screen-drowned .eldritch-screen-water{
+  inset:-6%;width:112%;height:112%;
+  background:radial-gradient(ellipse at 13% 17%,#c0e0df32,transparent 37%),radial-gradient(ellipse at 72% 21%,#75b8bd2d,transparent 32%),radial-gradient(ellipse at 40% 72%,#d1e6e433,transparent 40%),radial-gradient(ellipse at 93% 89%,#81beca32,transparent 28%);
+  filter:blur(18px);animation:eldritch-water-drift 9s ease-in-out infinite alternate;
+}
+@keyframes eldritch-water-drift{from{transform:translate(-1.6%,.8%) skewY(-2deg);opacity:.60}to{transform:translate(1.6%,-.8%) skewY(2deg);opacity:.94}}
+.eldritch-canvas-drowned{filter:blur(.9px) saturate(.86)}
+.eldritch-canvas-drowned.eldritch-drowned-gpu{filter:none}
+/* Keep oversized viewports and accessibility preferences inexpensive. */
+@media(min-width:2200px),(min-height:1450px),(prefers-reduced-motion:reduce),(prefers-contrast:more){
+ .eldritch-canvas-drowned{filter:blur(.9px) saturate(.86)}
+}
+.eldritch-screen-carrionWitness .eldritch-screen-veil{background:radial-gradient(ellipse at center,rgba(130,16,24,.04) 20%,rgba(153,17,29,.22) 53%,rgba(130,0,13,.64) 87%,rgba(90,0,12,.83));box-shadow:inset 0 0 8vmin #7a091d82;animation:eldritch-red-panic 6s ease-out both;}
+@keyframes eldritch-red-panic{from{opacity:.42}to{opacity:1}}
+.eldritch-caw-pulse .eldritch-screen-veil{animation:eldritch-red-pulse 1.5s ease-in-out both}
+@keyframes eldritch-red-pulse{0%,100%{opacity:1}50%{opacity:.75}}
+.eldritch-canvas-pulse{animation:eldritch-caw-shake 1.2s ease-out both!important}
+@keyframes eldritch-caw-shake{0%,100%{translate:0 0}20%{translate:-2px 1px}40%{translate:2px -1px}60%{translate:-1px 1px}80%{translate:1px 0}}
+.eldritch-screen-braizer{animation:none;transition:opacity .15s linear}
+.eldritch-screen-braizer .eldritch-screen-veil{backdrop-filter:blur(.6px);background:radial-gradient(ellipse at center,#eea74a20 27%,#f89d472c 58%,#b14b176b 90%);box-shadow:inset 0 0 7vmin #ef9b4188;}
+
+.eldritch-ember{position:absolute;left:var(--x);top:var(--y);height:3px;width:3px;border-radius:50%;background:#ffbc64;box-shadow:0 0 6px 2px #e58b39;animation:eldritch-ember .67s ease-out both;animation-delay:calc(var(--delay) + var(--eldritch-braizer-elapsed,0ms));}
+@keyframes eldritch-ember{0%{opacity:0;translate:0 0}30%{opacity:1}100%{opacity:0;translate:7px -38px}}
+@media(prefers-reduced-motion:reduce),(prefers-contrast:more){
+ .eldritch-screen-effect,.eldritch-screen-effect *,.eldritch-canvas-drowned,.eldritch-canvas-pulse{animation:none!important;transition:none!important;translate:none!important;scale:none!important}
+ .eldritch-screen-drowned .eldritch-screen-water,.eldritch-screen-braizer .eldritch-screen-veil{backdrop-filter:none}
+ .eldritch-screen-effect{opacity:.6}
+}
+/* Residual visual effects stay until GM clears; never extend creature behavior. */
+.eldritch-screen-braizer.eldritch-screen-residual { animation:none; }
+.eldritch-screen-braizer.eldritch-screen-residual .eldritch-ember{display:none}
+.eldritch-screen-carrionWitness.eldritch-screen-residual .eldritch-screen-veil{animation:none}
+.eldritch-screen-carrionWitness{transition:opacity .25s ease-out}
+/* Single red edge impact, then a subdued held vignette. No screen-wide flash,
+   strobe or sustained camera shake. The animation clock is the authoritative strike. */
+.eldritch-screen-woodsFingers{animation:none}
+.eldritch-screen-woodsFingers .eldritch-screen-veil{
+  background:radial-gradient(ellipse at center,transparent 35%,rgba(145,8,18,.025) 51%,rgba(181,11,26,.36) 76%,rgba(177,3,20,.81) 100%);
+  box-shadow:inset 0 0 10vmin rgba(200,5,21,.58);
+  opacity:.34;
+}
+.eldritch-screen-woodsFingers .eldritch-screen-veil.eldritch-woods-hit{
+  animation:eldritch-woods-impact .85s cubic-bezier(.15,.55,.3,1) both;
+  animation-delay:var(--eldritch-strike-elapsed,0ms);
+}
+@keyframes eldritch-woods-impact{from{opacity:1}to{opacity:.34}}
+@media(prefers-reduced-motion:reduce),(prefers-contrast:more){
+  .eldritch-screen-woodsFingers .eldritch-screen-veil{animation:none!important;opacity:.34}
+}
+/* A single damped map-only jolt on the same hit timestamp as the red edge and
+   impact sound. No looping, no UI layer motion. */
+.eldritch-canvas-woods-jolt{
+  animation:eldritch-woods-jolt .26s ease-out both!important;
+  animation-delay:var(--eldritch-woods-jolt-elapsed,0ms)!important;
+}
+@keyframes eldritch-woods-jolt{
+  0%{translate:-6px 3px} 22%{translate:4px -2px} 43%{translate:-2.5px 1.4px}
+  65%{translate:1px -.6px} 100%{translate:0 0}
+}
+@media(prefers-reduced-motion:reduce),(prefers-contrast:more){
+  .eldritch-canvas-woods-jolt{animation:none!important;translate:none!important}
+}

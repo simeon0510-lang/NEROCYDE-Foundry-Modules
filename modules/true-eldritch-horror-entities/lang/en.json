@@ -42,7 +42,10 @@
     "Library": {
       "Title": "Eldritch Horror",
       "Back": "Back to list",
-      "ToggleRanges": "Toggle creature ranges (GM only)"
+      "ToggleRanges": "Toggle creature ranges (GM only)",
+      "ScreenEffects": "Screen Effects",
+      "ScreenEffectsHint": "Show the affected player a local, non-interactive visual effect. On by default; respects reduced motion.",
+      "ClearScreenEffect": "Clear Screen Effect", "PreviewScreen": "Preview screen effect (GM only)"
     },
     "Braizer": {
       "Description": "A tiny wandering magical spirit. It emits a crystal shimmer, rushes toward a nearby token and bursts. GM adjudicates effects manually.",

@@ -14,7 +14,7 @@ export function drownedSettings(state={}) {
   const presence=clamp(state.presence,0.5,100,8);
   return {
     presence,aggro:clamp(state.aggro,0.5,presence,Math.min(3,presence)),soundRadius:clamp(state.soundRadius,presence+.5,160,Math.max(presence+.5,Math.round(presence*16)/10)),
-    armed:state.armed!==false,visibleWhileWaiting:state.visibleWhileWaiting!==false,
+    armed:state.armed!==false,screenEffects:state.screenEffects!==false,visibleWhileWaiting:state.visibleWhileWaiting!==false,
     bubbleEnabled:state.bubbleEnabled!==false,bubbleAudio:soundPath(state.bubbleAudio),bubbleVolume:volumePercent(state.bubbleVolume,45),
     gazeEnabled:state.gazeEnabled!==false,gazeAudio:soundPath(state.gazeAudio),gazeVolume:volumePercent(state.gazeVolume,45),
     glowEnabled:state.glowEnabled!==false,glowStrength:clamp(state.glowStrength,0,100,45),stunEnabled:state.stunEnabled!==false,

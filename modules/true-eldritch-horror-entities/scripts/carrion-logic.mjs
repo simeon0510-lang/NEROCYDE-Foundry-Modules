@@ -17,7 +17,7 @@ export function carrionSettings(state = {}) {
   const presence = clamp(state.presence, 0.5, 100, 10);
   return {
     presence, aggro: clamp(state.aggro, 0.5, presence, Math.min(4, presence)),
-    armed: state.armed !== false,
+    armed: state.armed !== false, screenEffects:state.screenEffects!==false,
     screechEnabled: state.screechEnabled !== false,
     screechAudio: soundPath(state.screechAudio),
     screechVolume: volumePercent(state.screechVolume, 70),

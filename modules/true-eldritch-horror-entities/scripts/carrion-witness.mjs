@@ -115,7 +115,7 @@ export function claimCarrionController(token) {
   }).then(ok=>{scan();return ok;});
 }
 const fields = {
-  carrionPresence:"presence", carrionAggro:"aggro", carrionArmed:"armed", carrionSize:"size",
+  carrionPresence:"presence", carrionAggro:"aggro", carrionArmed:"armed", carrionScreenEffects:"screenEffects", carrionSize:"size",
   carrionLanding:"landingSeconds", carrionTakeoff:"takeoffSeconds", carrionLeaveDelay:"leaveDelay",
   carrionScreechEnabled:"screechEnabled", carrionScreech:"screechAudio", carrionVolume:"screechVolume",
   carrionWingLandingEnabled:"wingLandingEnabled",carrionWingLanding:"wingLandingAudio",carrionWingLandingVolume:"wingLandingVolume",
@@ -269,7 +269,7 @@ export function drawCarrionVisual(token,visual,at=now()) {
 }
 function updateAudio() {
   if (game.audio?.locked || !game.audio?.create) { audioManager?.clear();wingManager?.clear();return; }
-  audioManager??=createCarrionCawManager(src=>game.audio.create({src,context:game.audio.environment,singleton:false}));
+  audioManager??=createCarrionCawManager(src=>game.audio.create({src,context:game.audio.environment,singleton:false}),{onCaw:id=>Hooks.callAll("eldritchCarrionCaw",id)});
   const tokens=[...instances.keys()].map(id=>canvas.scene?.tokens.get(id)).filter(Boolean);
   const listeners=gameListeners(canvas,game.user);audioManager.sync(carrionSoundTargets(tokens,listeners,availability.sound));
   if(availability.wingsReady){wingManager??=createCarrionWingManager(src=>game.audio.create({src,context:game.audio.environment,singleton:false}));wingManager.sync(carrionWingTargets(tokens,listeners,availability.wings,now()));}

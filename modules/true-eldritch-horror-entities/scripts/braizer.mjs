@@ -2,11 +2,11 @@ import { isTargetExcluded, targetFilterChanged } from "./target-filter.mjs";
 import { createFlightAudioManager,flightTargets,gameListeners,soundRadiusInSceneUnits } from "./braizer-flight-audio.mjs";
 import { createBraizerVideo } from "./braizer-video.mjs";
 import { movementContact } from "./contact-zones.mjs";
-import { braizerState, braizerSettings, targetAllowed, nearestBraizerTarget, timing, phaseProgress, isHorror, braizerCue, braizerCueVolume, volumePercent, BRAIZER_AUDIO_DEFAULTS, automationGMId, dashPosition, controllerFor, documentCenter, braizerStunActive } from "./braizer-logic.mjs";
+import { braizerState, braizerSettings, targetAllowed, nearestBraizerTarget, timing, phaseProgress, isHorror, braizerCue, braizerCueVolume, volumePercent, BRAIZER_AUDIO_DEFAULTS, automationGMId, dashPosition, controllerFor, documentCenter, braizerStunActive, braizerImpacts, braizerImpactRecord, BRAIZER_IMPACT_LIFETIME } from "./braizer-logic.mjs";
 import { tokenCenter, radiusInPixels, registerRangeProvider, insideCircle } from "./creature-ranges.mjs";
 import { withEntityOperation } from "./entity-settings.mjs";
 const ID="true-eldritch-horror-entities", TITLE="Braizer", ROOT=`modules/${ID}`;
-const instances=new Map(), pending=new Set(), contactQueue=new Map();let texture, textureRequest, burstTexture, burstTextureRequest, videoPlayer, lastScan=0, sceneRef;let cueAvailability={flightAvailable:false,impactAvailable:false};let flightManager;let scannerTimer;const previousPositions=new Map(),scanErrors=new Map(),pendingStuns=new Map(),stunStops=new Set();
+const instances=new Map(), impactInstances=new Map(), seenImpactAudio=new Set(), pending=new Set(), contactQueue=new Map();let texture, textureRequest, burstTexture, burstTextureRequest, videoPlayer, lastScan=0, sceneRef;let cueAvailability={flightAvailable:false,impactAvailable:false};let flightManager;let scannerTimer,impactPrunePending=false,tickBound=false;const previousPositions=new Map(),scanErrors=new Map(),pendingStuns=new Map(),stunStops=new Set();
 const now=()=>game.time?.serverTime??Date.now();
 const loc=key=>game.i18n.localize(`Eldritch.Braizer.${key}`);
 const isGM=()=>Boolean(globalThis.game?.user?.isGM);
@@ -16,9 +16,9 @@ const activeGM=token=>isGM()&&electedGM(token)===game.user.id;
 const prefix=`flags.${ID}.braizer`;
 export const braizerMatches=token=>Boolean(braizerState(token));
 export const BRAIZER={id:"braizer",name:TITLE,description:"Eldritch.Braizer.Description",template:`${ROOT}/templates/braizer.hbs`,matches:braizerMatches};
-export const BRAIZER_FIELDS=["braizerReach","braizerLight","braizerArmed","braizerFlightEnabled","braizerImpactEnabled","braizerFlight","braizerImpact","braizerFlightVolume","braizerImpactVolume","braizerSoundRadius"];
-export function readBraizerForm(element){return {reach:element.querySelector('[name=braizerReach]')?.valueAsNumber,lightRadius:element.querySelector('[name=braizerLight]')?.valueAsNumber,armed:element.querySelector('[name=braizerArmed]')?.checked,flightEnabled:element.querySelector('[name=braizerFlightEnabled]')?.checked,impactEnabled:element.querySelector('[name=braizerImpactEnabled]')?.checked,flightVolume:element.querySelector('[name=braizerFlightVolume]')?.valueAsNumber,impactVolume:element.querySelector('[name=braizerImpactVolume]')?.valueAsNumber,soundRadius:element.querySelector('[name=braizerSoundRadius]')?.valueAsNumber,flightAudio:element.querySelector('[name=braizerFlight]')?.value,impactAudio:element.querySelector('[name=braizerImpact]')?.value};}
-export function writeBraizerForm(element,settings){const entries={braizerReach:settings.reach,braizerLight:settings.lightRadius,braizerArmed:settings.armed,braizerFlightEnabled:settings.flightEnabled,braizerImpactEnabled:settings.impactEnabled,braizerFlightVolume:settings.flightVolume,braizerImpactVolume:settings.impactVolume,braizerSoundRadius:settings.soundRadius,braizerFlight:settings.flightAudio,braizerImpact:settings.impactAudio};for(const [k,v] of Object.entries(entries)){const field=element?.querySelector(`[name=${k}]`);if(!field)continue;if(field.type==="checkbox")field.checked=v;else field.value=v;}for(const phase of ["flight","impact"]){const output=element?.querySelector(`[data-braizer-volume="${phase}"]`);if(output)output.textContent=`${settings[phase+"Volume"]}%`;}}
+export const BRAIZER_FIELDS=["braizerReach","braizerLight","braizerArmed","braizerFlightEnabled","braizerImpactEnabled","braizerFlight","braizerImpact","braizerFlightVolume","braizerImpactVolume","braizerSoundRadius","braizerScreenEffects"];
+export function readBraizerForm(element){return {reach:element.querySelector('[name=braizerReach]')?.valueAsNumber,lightRadius:element.querySelector('[name=braizerLight]')?.valueAsNumber,armed:element.querySelector('[name=braizerArmed]')?.checked,screenEffects:element.querySelector('[name=braizerScreenEffects]')?.checked,flightEnabled:element.querySelector('[name=braizerFlightEnabled]')?.checked,impactEnabled:element.querySelector('[name=braizerImpactEnabled]')?.checked,flightVolume:element.querySelector('[name=braizerFlightVolume]')?.valueAsNumber,impactVolume:element.querySelector('[name=braizerImpactVolume]')?.valueAsNumber,soundRadius:element.querySelector('[name=braizerSoundRadius]')?.valueAsNumber,flightAudio:element.querySelector('[name=braizerFlight]')?.value,impactAudio:element.querySelector('[name=braizerImpact]')?.value};}
+export function writeBraizerForm(element,settings){const entries={braizerReach:settings.reach,braizerLight:settings.lightRadius,braizerArmed:settings.armed,braizerScreenEffects:settings.screenEffects,braizerFlightEnabled:settings.flightEnabled,braizerImpactEnabled:settings.impactEnabled,braizerFlightVolume:settings.flightVolume,braizerImpactVolume:settings.impactVolume,braizerSoundRadius:settings.soundRadius,braizerFlight:settings.flightAudio,braizerImpact:settings.impactAudio};for(const [k,v] of Object.entries(entries)){const field=element?.querySelector(`[name=${k}]`);if(!field)continue;if(field.type==="checkbox")field.checked=v;else field.value=v;}for(const phase of ["flight","impact"]){const output=element?.querySelector(`[data-braizer-volume="${phase}"]`);if(output)output.textContent=`${settings[phase+"Volume"]}%`;}}
 let previewAudio,previewPhase;
 export function stopBraizerPreview(){const old=previewAudio;previewAudio=undefined;previewPhase=undefined;if(old){old.pause();old.removeAttribute("src");old.load();}}
 export function syncBraizerPreviewVolume(element,kind){
@@ -92,8 +92,33 @@ async function startBraizerRush(source,target,contact){
   return true;
  }finally{pendingStuns.delete(target);}
 }
+// Commit the authoritative impact first, then consume precisely this Braizer.
+// Retrying a failed deletion cannot emit another impact.
+async function commitImpact(token,state,point,targetId,at=now()){
+  const scene=token.parent;if(!point||scene!==canvas.scene)return false;
+  const event=braizerImpactRecord(token,state,point,targetId,at);
+  await withEntityOperation(scene,async()=>{
+    const records=braizerImpacts(scene,now());
+    if(!records.some(e=>e.id===event.id)&&now()-event.at<BRAIZER_IMPACT_LIFETIME){
+      await scene.update({["flags."+ID+".braizerImpacts"]:[...records,event]});
+    }
+  });
+  const current=scene.tokens.get(token.id);
+  if(current&&braizerMatches(current)&&["dash","burst"].includes(braizerState(current)?.phase)){
+    await scene.deleteEmbeddedDocuments("Token",[token.id]);
+  }
+  return true;
+}
+function pruneImpacts(scene){
+  if(impactPrunePending||!scene?.flags?.[ID]?.braizerImpacts?.length||automationGMId(users(),game.users?.activeGM)!==game.user.id)return;
+  const entries=scene.flags[ID].braizerImpacts;
+  if(braizerImpacts(scene,now()).length===entries.length)return;
+  impactPrunePending=true;void withEntityOperation(scene,async()=>{
+    const live=braizerImpacts(scene,now());if(live.length!==(scene.flags?.[ID]?.braizerImpacts??[]).length)await scene.update({["flags."+ID+".braizerImpacts"]:live});
+  }).catch(error=>console.warn(TITLE+" impact cleanup",error)).finally(()=>impactPrunePending=false);
+}
 export async function advanceBraizer(token,state=braizerState(token)){
- if(!state||!token.object||token.parent!==canvas.scene)return;
+ if(!state||!token.object||token.parent!==canvas.scene||token.parent.tokens.get(token.id)!==token)return;
  const settings=braizerSettings(state);const phase=state.phase??"idle";
  if(token.light?.attenuation!==1)await token.update({"light.attenuation":1}).catch(error=>console.warn(TITLE+" light",error));
  if(phase==="spent")return;
@@ -101,7 +126,7 @@ export async function advanceBraizer(token,state=braizerState(token)){
  if(lockedTarget&&isTargetExcluded(token,lockedTarget)&&["dash","charge"].includes(phase)){
    await setPhase(token,"idle",{targetId:null,stunUntil:0,origin:null,destination:null,dashOrigin:null});return;
  }
- if(phase==="burst") {if(phaseProgress(state,now())>=1)await setPhase(token,"spent",{targetId:null,stunUntil:0},{light:lightFor(settings,"spent")});return;}
+ if(phase==="burst"){await commitImpact(token,state,state.burstPoint??tokenCenter(token),state.targetId,state.startedAt??now());return;}
  if(!settings.armed){if(phase!=="idle")await setPhase(token,"idle",{targetId:null,origin:null});return;}
  if(phase==="idle"){
   const queued=contactQueue.get(token);contactQueue.delete(token);
@@ -122,14 +147,9 @@ export async function advanceBraizer(token,state=braizerState(token)){
   if(!destination||!actual||!pathClear(token,state.dashOrigin??actual,destination)){
    await setPhase(token,"idle",{targetId:null,origin:null,destination:null,dashOrigin:null,stunUntil:0});return;
   }
-  if(Math.hypot(destination.x-actual.x,destination.y-actual.y)>1){
-   const center=token.getCenterPoint(),position={x:Math.round(token.x+destination.x-center.x),y:Math.round(token.y+destination.y-center.y),elevation:token.elevation,level:token.level,action:"displace"};
-   try{await token.move(position,{animate:false,pan:false,showRuler:false});}catch(error){console.warn(TITLE+" placement",error);}
-  }
   if(braizerState(token)?.phase!=="dash")return;
   const near=target?.parent===token.parent&&target.level===token.level&&Math.hypot(tokenCenter(target).x-destination.x,tokenCenter(target).y-destination.y)<=token.parent.grid.size*0.65;
-  await setPhase(token,"burst",{burstPoint:destination,targetId:near?target.id:null},{light:lightFor(settings,"burst")});
-
+  await commitImpact(token,state,destination,near?target.id:null,Number.isFinite(state.startedAt)?state.startedAt+timing.dash:now());
   return;
  }
  if(phase!=="charge"||phaseProgress(state,now())<1)return;
@@ -141,7 +161,7 @@ export async function advanceBraizer(token,state=braizerState(token)){
  if(target)await startBraizerRush(token,target,destination);else await setPhase(token,"idle",{targetId:null,stunUntil:0});
 
 }
-function scan(){if(!isGM()||!canvas.ready)return;
+function scan(){if(!isGM()||!canvas.ready)return;pruneImpacts(canvas.scene);
  for(const token of canvas.scene?.tokens.contents??[]){
   if(!braizerMatches(token)||!activeGM(token)||token.level!==canvas.level?.id||!token.object||pending.has(token))continue;
   const phase=braizerState(token).phase;if(phase==="spent")continue;pending.add(token);
@@ -149,14 +169,31 @@ function scan(){if(!isGM()||!canvas.ready)return;
  }
 }
 function playCue(token,visual,state){
- if(state.phase!=="burst"||game.audio.locked)return;
- const key=`${state.phase}/${state.startedAt}`,elapsed=now()-state.startedAt;
- if(visual.cue===key||elapsed>timing.burst)return;visual.cue=key;
- const path=braizerCue(state,state.phase,cueAvailability);
- if(path)void game.audio.play(path,{context:game.audio.environment,volume:braizerCueVolume(state,state.phase)}).catch(error=>console.warn(`${TITLE} audio`,error));
+  if(!visual.detached||state.phase!=="burst"||game.audio.locked)return;
+  const key=visual.impactKey,elapsed=now()-state.startedAt;
+  if(seenImpactAudio.has(key)||elapsed<0||elapsed>timing.burst)return;
+  seenImpactAudio.add(key);while(seenImpactAudio.size>128)seenImpactAudio.delete(seenImpactAudio.values().next().value);
+  const path=braizerCue(state,"burst",{impactAvailable:true});
+  if(path)void game.audio.play(path,{context:game.audio.environment,volume:braizerCueVolume(state,"burst"),offset:elapsed/1000}).catch(error=>console.warn(TITLE+" audio",error));
+}
+function ensureTick(){if(!tickBound&&canvas.app?.ticker){canvas.app.ticker.add(tick);tickBound=true;}}
+function stopTickIfIdle(){if(!instances.size&&!impactInstances.size&&tickBound){canvas.app?.ticker.remove(tick);tickBound=false;}}
+function impactToken(scene,event){return {id:event.sourceId,parent:scene,level:event.level,elevation:event.elevation,flags:{[ID]:{braizer:{...event,phase:"burst",startedAt:event.at,burstPoint:event.point,targetId:null}}},getCenterPoint:()=>event.point};}
+export function syncBraizerImpacts(scene,{snapshot=false}={}){
+  if(!canvas?.ready||scene!==canvas.scene)return;
+  if(sceneRef!==scene){destroyAll();sceneRef=scene;}
+  const at=now();
+  for(const event of braizerImpacts(scene,at)){
+    const key=(scene.id??"")+":"+event.id;
+    if(snapshot)seenImpactAudio.add(key);
+    if(event.level!==canvas.level?.id||event.hidden&&!isGM()||at-event.at>=timing.burst||impactInstances.has(key))continue;
+    const token=impactToken(scene,event),visual=buildBraizerVisual(token);visual.detached=true;visual.impactKey=key;impactInstances.set(key,{token,visual,event});ensureTick();
+    drawBraizerVisual(token,visual);
+  }
+  while(seenImpactAudio.size>128)seenImpactAudio.delete(seenImpactAudio.values().next().value);
 }
 export function buildBraizerVisual(token){
- const container=new PIXI.Container();container.name=`${TITLE} · ${token.id}`;container.eventMode="none";container.sortLayer=canvas.primary.constructor.SORT_LAYERS.TOKENS+1;
+ const container=new PIXI.Container();container.name=`${TITLE} В· ${token.id}`;container.eventMode="none";container.sortLayer=canvas.primary.constructor.SORT_LAYERS.TOKENS+1;
  const glow=container.addChild(new PIXI.Graphics()), flame=container.addChild(new PIXI.Graphics());
  const sprite=container.addChild(new PIXI.Sprite(texture??PIXI.Texture.EMPTY));sprite.eventMode="none";sprite.anchor.set(0.5);
  const badge=container.addChild(PIXI.Sprite.from("icons/svg/daze.svg"));badge.eventMode="none";badge.anchor.set(0.5);badge.visible=false;
@@ -164,7 +201,7 @@ export function buildBraizerVisual(token){
 }
 export function drawBraizerVisual(token,visual){
  const state=braizerState(token);if(!state)return;const {container,glow,flame,sprite,badge}=visual,phase=state.phase??"idle",g=token.parent.grid.size,t=now()/1000;
- container.visible=phase!=="spent";if(!container.visible)return;
+ container.visible=phase!=="spent"&&(visual.detached||!braizerImpacts(token.parent,now()).some(e=>e.sourceId===token.id&&e.id===token.id+":"+String(state.startedAt)));if(!container.visible)return;
  const pos=phase==="burst"?state.burstPoint??tokenCenter(token):dashPosition(state,now(),tokenCenter(token));container.position.set(pos.x,pos.y);container.elevation=token.elevation;playCue(token,visual,state);
  if(badge){const target=token.parent.tokens.get(state.targetId),victim=target&&braizerStunActive(token,target,now())?tokenCenter(target):null;
  badge.visible=Boolean(victim);if(victim){badge.width=badge.height=g*0.31;badge.position.set(victim.x-pos.x,victim.y-pos.y-g*0.52);}}
@@ -199,18 +236,18 @@ export function drawBraizerVisual(token,visual){
  }
 
 }
-function tick(){const scene=canvas.scene;if(!scene)return;videoPlayer?.update([...instances.keys()].some(id=>braizerState(scene.tokens.get(id))?.phase!=="spent"));for(const [id,visual] of instances){const token=scene.tokens.get(id);if(token){try{drawBraizerVisual(token,visual)}catch(error){if(!visual.failed){visual.failed=true;console.warn(TITLE+" draw",error);}}}}const time=performance.now();if(time-lastScan>=80){lastScan=time;scan();
+function tick(){const scene=canvas.scene;if(!scene)return;for(const [key,{token,visual,event}]of impactInstances){if(now()-event.at>=timing.burst){visual.container.destroy({children:true});impactInstances.delete(key);}else drawBraizerVisual(token,visual);}stopTickIfIdle();videoPlayer?.update([...instances.keys()].some(id=>braizerState(scene.tokens.get(id))?.phase!=="spent"));for(const [id,visual] of instances){const token=scene.tokens.get(id);if(token){try{drawBraizerVisual(token,visual)}catch(error){if(!visual.failed){visual.failed=true;console.warn(TITLE+" draw",error);}}}}const time=performance.now();if(time-lastScan>=80){lastScan=time;scan();
   if(!game.audio.locked){
    flightManager??=createFlightAudioManager(src=>game.audio.create({src,context:game.audio.environment,singleton:false}));
-   const tokens=[...instances.keys()].map(id=>scene.tokens.get(id)).filter(Boolean);
+   const consumed=new Set(braizerImpacts(scene,now()).map(e=>e.sourceId));const tokens=[...instances.keys()].map(id=>scene.tokens.get(id)).filter(t=>t&&!consumed.has(t.id));
    flightManager.sync(flightTargets(tokens,gameListeners(canvas,game.user),cueAvailability));
   }else flightManager?.clear();
  }}
-function destroyAll(){if(scannerTimer){clearInterval(scannerTimer);scannerTimer=undefined;}previousPositions.clear();scanErrors.clear();pendingStuns.clear();stunStops.clear();for(const visual of instances.values())if(!visual.container.destroyed)visual.container.destroy({children:true});instances.clear();flightManager?.clear();flightManager=undefined;videoPlayer?.destroy();videoPlayer=undefined;contactQueue.clear();canvas.app?.ticker.remove(tick);sceneRef=null;}
+function destroyAll(){if(scannerTimer){clearInterval(scannerTimer);scannerTimer=undefined;}previousPositions.clear();scanErrors.clear();pendingStuns.clear();stunStops.clear();for(const visual of instances.values())if(!visual.container.destroyed)visual.container.destroy({children:true});instances.clear();for(const {visual}of impactInstances.values())if(!visual.container.destroyed)visual.container.destroy({children:true});impactInstances.clear();flightManager?.clear();flightManager=undefined;videoPlayer?.destroy();videoPlayer=undefined;contactQueue.clear();canvas.app?.ticker.remove(tick);tickBound=false;sceneRef=null;}
 function sync(token){if(!canvas.ready||token.parent!==canvas.scene)return;if(sceneRef!==canvas.scene){destroyAll();sceneRef=canvas.scene;}
  const wanted=canvas.scene.tokens.has(token.id)&&braizerMatches(token)&&token.level===canvas.level?.id&&(!token.hidden||isGM());const present=instances.get(token.id);
- if(wanted&&!present){if(!instances.size)canvas.app.ticker.add(tick);instances.set(token.id,buildBraizerVisual(token));}
- else if(present&&!wanted){present.container.destroy({children:true});instances.delete(token.id);if(!instances.size){canvas.app.ticker.remove(tick);videoPlayer?.update(false);flightManager?.clear();}}}
+ if(wanted&&!present){ensureTick();instances.set(token.id,buildBraizerVisual(token));}
+ else if(present&&!wanted){present.container.destroy({children:true});instances.delete(token.id);if(!instances.size){stopTickIfIdle();videoPlayer?.update(false);flightManager?.clear();}}}
 Hooks.on("canvasReady",async()=>{
  const scene=canvas.scene;
  const available=async path=>fetch(path,{method:"HEAD"}).then(r=>r.ok).catch(()=>false);
@@ -220,7 +257,7 @@ Hooks.on("canvasReady",async()=>{
  [texture,burstTexture]=await Promise.all([textureRequest,burstTextureRequest]);
  if(scene!==canvas.scene||!canvas.ready)return;
  if(sceneRef!==scene){destroyAll();sceneRef=scene;}
- scene.tokens.forEach(token=>{sync(token);const center=documentCenter(token);if(center)previousPositions.set(token.id,{point:center,level:token.level});});
+ syncBraizerImpacts(scene,{snapshot:true});scene.tokens.forEach(token=>{sync(token);const center=documentCenter(token);if(center)previousPositions.set(token.id,{point:center,level:token.level});});
  clearInterval(scannerTimer);scannerTimer=setInterval(scan,80);scan();
  const current=sceneRef;
  try{
@@ -230,7 +267,7 @@ Hooks.on("canvasReady",async()=>{
  }catch(error){console.warn(`${TITLE}: using static light fallback`,error);}
 });
 Hooks.on("canvasTearDown",()=>{stopBraizerPreview();destroyAll();});
-Hooks.on("updateScene",(scene,changes)=>{if(scene===canvas.scene&&targetFilterChanged(changes))scan();});
+Hooks.on("updateScene",(scene,changes)=>{if(scene===canvas.scene){if(Object.hasOwn(changes??{}, "flags."+ID+".braizerImpacts")||Object.hasOwn(changes?.flags?.[ID]??{},"braizerImpacts"))syncBraizerImpacts(scene);if(targetFilterChanged(changes))scan();}});
 for(const hook of ["createToken","deleteToken"])Hooks.on(hook,sync);
 Hooks.on("updateToken",(target,changes)=>{
  sync(target);

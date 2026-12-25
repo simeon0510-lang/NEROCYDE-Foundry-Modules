@@ -1,7 +1,7 @@
 // Randomized Carrion alarm; independent one-shot sound per bird, never a loop.
 export function createCarrionCawManager(createSound, {
   random=Math.random, schedule=setTimeout, cancel=clearTimeout,
-  minimumGap=2000, maximumGap=5000
+  minimumGap=2000, maximumGap=5000, onCaw=()=>{}
 } = {}) {
   const active = new Map();
   const unit = () => Math.max(0, Math.min(0.999999999, Number(random()) || 0));
@@ -52,6 +52,7 @@ export function createCarrionCawManager(createSound, {
       await sound.play({volume:entry.gain,loop:false});
       if(!alive(id,entry)||entry.sound!==sound){halt(sound);return;}
       if(finished)return;
+      try{onCaw(id);}catch{}
       const duration=Number(sound.duration);
       const finishWatch=()=>{
         entry.endTimer=undefined;

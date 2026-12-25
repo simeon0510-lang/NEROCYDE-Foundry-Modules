@@ -9,7 +9,7 @@ export const burrowerMatches=token=>Boolean(burrowerState(token));
 const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
 const point=p=>({x:p.x,y:p.y});
 const clamp=(v,min,max,fallback)=>v===undefined||v===null||v===""||!Number.isFinite(Number(v))?fallback:Math.max(min,Math.min(max,Number(v)));
-export function burrowerSettings(state={}){return {reach:clamp(state.reach,.5,100,10),armed:state.armed!==false,gripEnabled:state.gripEnabled!==false,gripScale:clamp(state.gripScale,.5,2.5,1.5),gripArt:imagePath(state.gripArt),moveEnabled:state.moveEnabled!==false,moveAudio:soundPath(state.moveAudio),moveVolume:volumePercent(state.moveVolume,55),soundRadius:clamp(state.soundRadius,.5,100,12)};}
+export function burrowerSettings(state={}){return {reach:clamp(state.reach,.5,100,10),armed:state.armed!==false,screenEffects:state.screenEffects!==false,gripEnabled:state.gripEnabled!==false,gripScale:clamp(state.gripScale,.5,2.5,1.5),gripArt:imagePath(state.gripArt),moveEnabled:state.moveEnabled!==false,moveAudio:soundPath(state.moveAudio),moveVolume:volumePercent(state.moveVolume,55),soundRadius:clamp(state.soundRadius,.5,100,12)};}
 function imagePath(value){const s=String(value??"").trim().replaceAll("\\","/");return s&&!/^(?:[a-z]+:|\/)/i.test(s)&&!s.split("/").includes("..")&&/\.(?:png|webp|jpg|jpeg)$/i.test(s)?s:"";}
 export const burrowerCenter=token=>token?.getCenterPoint?.()??tokenCenter(token);
 export function burrowerAnchor(source){const state=burrowerState(source);return finite(state?.anchor)?point(state.anchor):burrowerCenter(source);}

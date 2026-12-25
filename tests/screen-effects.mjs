@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+globalThis.Hooks={on(){},once(){}};
+const fx=await import("../modules/true-eldritch-horror-entities/scripts/screen-effects.mjs"),drowned=await import("../modules/true-eldritch-horror-entities/scripts/drowned-logic.mjs"),burrower=await import("../modules/true-eldritch-horror-entities/scripts/burrower-logic.mjs"),braizer=await import("../modules/true-eldritch-horror-entities/scripts/braizer-logic.mjs"),woods=await import("../modules/true-eldritch-horror-entities/scripts/contact-zones.mjs");
+const ID="true-eldritch-horror-entities",time=1000,gm={id:"gm",isGM:true},p={id:"p",isGM:false},q={id:"q",isGM:false};
+const scene={grid:{size:100,distance:2},tokens:{contents:[],get(id){return this.contents.find(t=>t.id===id);},has(id){return Boolean(this.get(id));}}};
+function doc(id,x,y,owner,flags={},actorId="actor") {return {id,x,y,actorId,flags,parent:scene,level:"one",hidden:false,object:{center:{x,y}},testUserPermission(user,level){assert.equal(level,"OWNER");return user.id===owner;},getCenterPoint(){return {x:this.x,y:this.y};}};}
+const target=doc("held",100,0,"p"),other=doc("other",300,0,"p"),stranger=doc("stranger",300,0,"q"),actorless=doc("actorless",100,0,"p",{},null);
+const w=doc("woods",0,0,"gm",{[ID]:{woodsFingers:{reach:4,motion:{mode:"grip",targetId:target.id},armed:true}}},null);
+const d=doc("drowned",0,0,"gm",{[ID]:{drowned:{armed:true,aggroStuns:[{id:target.id,held:true,inside:false,enteredAt:0}]}}},null);
+const b=doc("burrower",0,0,"gm",{[ID]:{burrower:{armed:true,heldId:target.id}}},null);
+const fire=doc("fire",0,0,"gm",{[ID]:{braizer:{armed:true,targetId:target.id,phase:"burst",stunUntil:2000}}},null);
+const bird=doc("bird",0,0,"gm",{[ID]:{carrionWitness:{armed:true,targetId:target.id,phase:"perched",aggroActive:true}}},null);
+scene.tokens.contents=[target,other,stranger,actorless,w,d,b,fire,bird];scene.flags={[ID]:{braizerImpacts:[braizer.braizerImpactRecord(fire,fire.flags[ID].braizer,{x:100,y:0},target.id,time)]}};const objects=[target,other,stranger,actorless,w,d,b,fire,bird].map(document=>({document,isVisible:true}));
+const canvas={scene,ready:true,level:{id:"one"},tokens:{controlled:[],placeables:objects}};
+const active=user=>fx.activeScreenKinds(canvas,user,time);
+assert(fx.screenEffectEnabled({}));assert(!fx.screenEffectEnabled({screenEffects:false}));assert(woods.contactSettings({}).screenEffects&&drowned.drownedSettings({}).screenEffects&&burrower.burrowerSettings({}).screenEffects&&braizer.braizerSettings({}).screenEffects);
+assert.deepEqual([...active(p)],["woodsFingers","drowned","burrower","carrionWitness","braizer"]);assert.equal(fx.preferredScreenKind(active(p)),"burrower");assert.equal(active(q).size,0);assert.equal(active(gm).size,0);assert(!fx.heldScreenTokens(canvas,p).includes(actorless));
+canvas.tokens.controlled=[objects[1]];assert.equal(active(p).size,0);canvas.tokens.controlled=[objects[0],objects[1]];assert.equal(fx.preferredScreenKind(active(p)),"burrower");canvas.tokens.controlled=[objects[2]];assert.equal(active(p).size,0);canvas.tokens.controlled=[];
+b.flags[ID].burrower.screenEffects=false;assert.equal(fx.preferredScreenKind(active(p)),"drowned");b.flags[ID].burrower.screenEffects=true;b.flags[ID].burrower.heldId=null;assert.equal(fx.preferredScreenKind(active(p)),"drowned");
+d.flags[ID].drowned.aggroStuns[0].held=false;assert.equal(fx.preferredScreenKind(active(p)),"woodsFingers");w.flags[ID].woodsFingers.motion={mode:"watch",targetId:target.id};assert.equal(fx.preferredScreenKind(active(p)),"braizer");assert.equal(fx.preferredScreenKind(fx.activeScreenKinds(canvas,p,2001)),"braizer");assert.equal(fx.preferredScreenKind(fx.activeScreenKinds(canvas,p,5000)),"carrionWitness");
+// Carrion never catches; actorless or native hidden targets never leak an effect.
+fire.flags[ID].braizer.stunUntil=0;scene.flags[ID].braizerImpacts=[];assert.equal(active(p).size,1);bird.flags[ID].carrionWitness.screenEffects=false;assert.equal(active(p).size,0);d.flags[ID].drowned.aggroStuns[0].held=true;target.hidden=true;assert.equal(active(p).size,0);target.hidden=false;scene.flags={[ID]:{excludedTargets:[target.id]}};assert.equal(active(p).size,0);scene.flags={[ID]:{excludedTargets:[]}};assert.equal(active(p).size,1);
+canvas.level={id:"two"};assert.equal(active(p).size,0);canvas.level={id:"one"};canvas.ready=false;assert.equal(active(p).size,0);canvas.ready=true;objects[0].isVisible=false;assert.equal(active(p).size,0);
+console.log("PASS: screen FX default on, per-source mute, exact held owner, controlled-token focus, no GM/unrelated/actorless leak, multi-source priority, release, filters, level and scene cleanup");
+
+const raw=fx.activeScreenTargets(canvas,p,time,[target]);objects[0].isVisible=true;
+d.flags[ID].drowned.aggroStuns[0].held=true;bird.flags[ID].carrionWitness.screenEffects=true;
+let full=fx.activeScreenTargets(canvas,p,time,[target]);
+let ledger=fx.residualLedger(canvas,target,full,time);
+assert(ledger.records.some(v=>v.kind==="drowned"));assert(ledger.records.some(v=>v.kind==="carrionWitness"));assert(!ledger.records.some(v=>v.kind==="woodsFingers"));
+target.flags[ID]={screenFxResiduals:ledger.records};
+bird.flags[ID].carrionWitness.aggroActive=false;d.flags[ID].drowned.aggroStuns[0].held=false;
+ledger=fx.residualLedger(canvas,target,fx.activeScreenTargets(canvas,p,2000,[target]),2000);
+assert(ledger.records.every(v=>v.endAt===2000));target.flags[ID].screenFxResiduals=ledger.records;
+assert.equal(fx.residualLedger(canvas,target,new Map(),10000).records.length,ledger.records.length);
+target.flags[ID].screenFxCleared=ledger.records.map(v=>v.key);assert.equal(fx.residualLedger(canvas,target,new Map(),10000).records.length,0);
+target.flags[ID]={screenFxResiduals:ledger.records};scene.flags={[ID]:{excludedTargets:[target.id]}};
+assert.equal(fx.residualLedger(canvas,target,new Map(),10000).records.length,0);
+const screen=fx.screenWindow({app:{view:{getBoundingClientRect:()=>({left:10,top:15,width:800,height:400})},renderer:{screen:{width:800,height:400}}},stage:{worldTransform:{a:2,b:0,c:0,d:2,apply:({x,y})=>({x:x*2+30,y:y*2+50})}}},target,820,420);
+assert.equal(screen.x,240);assert.equal(screen.y,65);assert(screen.rx>=160);
+console.log("PASS: persistent residual ledger, independent clear/filter, viewport projection and zoom.");
+scene.flags={[ID]:{excludedTargets:[]}};
+assert(fx.gmTargets(canvas).includes(actorless));assert(fx.gmTargets(canvas).includes(stranger));assert(!fx.gmTargets(canvas).includes(w));
+canvas.tokens.controlled=[objects[0],objects[3]];assert.equal(fx.gmPreviewTarget(canvas),actorless);
+w.flags[ID].woodsFingers.motion={mode:"grip",targetId:actorless.id,start:999};actorless.object.center={x:1000,y:0};
+const gmRaw=fx.activeScreenTargets(canvas,gm,time,fx.gmTargets(canvas));assert(fx.focusEffects(gmRaw,actorless).has("woodsFingers"));
+assert(!fx.activeScreenKinds(canvas,p,time).has("woodsFingers"));
+canvas.tokens.controlled=[];assert.equal(fx.gmPreviewTarget(canvas),null);assert.equal(fx.focusEffects(gmRaw,null).size,0);
+console.log("PASS: GM POV selection previews an existing actorless grip independent of ownership and stale center; player stays owner-only.");
+
+scene.flags={[ID]:{excludedTargets:[],braizerImpacts:[braizer.braizerImpactRecord(fire,fire.flags[ID].braizer,{x:100,y:0},target.id,time)]}};scene.tokens.contents=scene.tokens.contents.filter(t=>t!==fire);
+target.hidden=false;objects[0].isVisible=true;canvas.tokens.controlled=[objects[0]];canvas.ready=true;
+const detached=fx.activeScreenTargets(canvas,p,time+2900);assert.equal(detached.get("braizer")[0].strength,.5);assert(detached.get("braizer")[0].residual);
+assert(!fx.residualLedger(canvas,target,detached,time+2900).records.some(e=>e.kind==="braizer"));
+assert(!fx.activeScreenKinds(canvas,p,time+3800).has("braizer"));assert(!fx.activeScreenKinds(canvas,q,time+200).has("braizer"));
+console.log("PASS: deleted-source transient warmth, 2s hold and fade, no persistent ledger or unrelated owner.");

@@ -1,3 +1,4 @@
+import { previewScreenEffect, stopScreenPreview, refreshScreenEffects } from "./screen-effects.mjs";
 import { BURROWER, burrowerMatches, burrowerContext, spawnBurrower, applyBurrowerSettings, claimBurrowerController, resetBurrower, setBurrowerPosition, previewBurrowerCue, stopBurrowerPreview, syncBurrowerPreviewVolume, readBurrowerForm, writeBurrowerForm, BURROWER_FIELDS, isBurrowerStunned, isBurrowerStopping, releaseBurrower, burrowerReleaseButtons } from "./burrower.mjs";
 import { buildCreatureReleaseButton } from "./release-button.mjs";
 import { isTargetExcluded, targetFilterOptions, setExcludedTargets, highlightTarget, clearTargetHighlight, hasSceneTargetFilter, targetFilterChanged } from "./target-filter.mjs";
@@ -7,7 +8,7 @@ import { DROWNED, drownedMatches, drownedContext, spawnDrowned, applyDrownedSett
 import { makeUnifiedFinger, continuousSpine, continuousSilhouette } from "./finger-mesh.mjs";
 import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
-import { contactSettings, movementContact, waitingArtworkVisible, spawnShadowVisible } from "./contact-zones.mjs";
+import { contactSettings, movementContact, waitingArtworkVisible, spawnShadowVisible, WOODS_STRIKE, woodsImpactAt, woodsImpactOccurred, woodsCueAt } from "./contact-zones.mjs";
 import { installEntityDoubleClick, installEntitySelectionGuard } from "./entity-interaction.mjs";
 import { radiusInPixels, tokenCenter, insideCircle, withinCreatureReach, clampVector, registerRangeProvider, toggleCreatureRadii, creatureRadiiVisible } from "./creature-ranges.mjs";
 
@@ -15,10 +16,7 @@ const ID = "true-eldritch-horror-entities";
 const TITLE = "Woods Fingers";
 const LABEL = "Eldritch.WoodsFingers";
 const REACH = 4;
-const WINDUP = 1450;
-const IMPACT = WINDUP + 130;
-const RECOVER = IMPACT + 90;
-const STRIKE_DURATION = RECOVER + 510;
+const {windup:WINDUP,impact:IMPACT,recover:RECOVER,duration:STRIKE_DURATION}=WOODS_STRIKE;
 const RETRACT_DURATION = 420;
 const AMBUSH_INTERVAL = 100;
 const AUDIO_ROOT = `modules/${ID}/assets`;
@@ -57,7 +55,8 @@ const interpolate = (from, to, p) => ({ x: from.x + (to.x - from.x) * p, y: from
 const ease = p => p * p * (3 - 2 * p);
 
 function motionProgress(motion) {
-  if (!motion?.duration || Date.now() >= motion.finishesAt) return 1;
+  if (!motion?.duration) return 1;
+  if (!Number.isFinite(motion.start)) return Date.now()>=motion.finishesAt?1:0;
   return Math.clamp((now() - motion.start) / motion.duration, 0, 1);
 }
 
@@ -95,20 +94,20 @@ function shape(texture) {
 
 function buildVisual(token) {
   const shadow = shape(art?.shadow);
-  shadow.name = `${TITLE} shadow Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  shadow.name = `${TITLE} shadow Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В Р В Р’В Р вЂ™Р’В Р В Р’В Р Р†Р вЂљР’В Р В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р РЋРІвЂћСћР В Р’В Р В РІР‚В Р В Р вЂ Р В РІР‚С™Р РЋРІР‚С”Р В Р Р‹Р РЋРІР‚С”Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   shadow.eventMode = "none";
   shadow.visible = false;
   shadow.sortLayer = canvas.primary.background?.sortLayer ?? 0;
   shadow.sort = (canvas.primary.background?.sort ?? 0) + 0.03;
   const arm = new PIXI.Container();
-  arm.name = `${TITLE} Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  arm.name = `${TITLE} Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В Р В Р’В Р вЂ™Р’В Р В Р’В Р Р†Р вЂљР’В Р В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р РЋРІвЂћСћР В Р’В Р В РІР‚В Р В Р вЂ Р В РІР‚С™Р РЋРІР‚С”Р В Р Р‹Р РЋРІР‚С”Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   arm.eventMode = "none";
   arm.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
   const spine = Array.from({ length: 49 }, () => new PIXI.Point());
   const shaft = arm.addChild(art?.finger ? new PIXI.SimpleRope(art.finger, spine) : new PIXI.Graphics());
   const grid = token.parent.grid.size;
   const badge = PIXI.Sprite.from("icons/svg/daze.svg");
-  badge.name = `${TITLE} stun Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  badge.name = `${TITLE} stun Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В Р В Р’В Р вЂ™Р’В Р В Р’В Р Р†Р вЂљР’В Р В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р РЋРІвЂћСћР В Р’В Р В РІР‚В Р В Р вЂ Р В РІР‚С™Р РЋРІР‚С”Р В Р Р‹Р РЋРІР‚С”Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   badge.eventMode = "none";
   badge.visible = false;
   badge.anchor.set(0.5);
@@ -154,7 +153,7 @@ function updateVisual(token, visual) {
   const { arm, shadow, shaft, spine, badge, releaseButton } = visual;
   const grid = token.parent.grid.size;
   const { x, y } = tokenCenter(token);
-  updateStrikeSound(state.motion, visual);
+  syncStrikeImpact(token,state.motion,visual);
   const held = ["grip", "capture"].includes(state.motion?.mode) && token.parent.tokens.get(state.motion.targetId);
   badge.visible = Boolean(held?.object?.isVisible);
   if (badge.visible) {
@@ -226,20 +225,20 @@ function tick() {
   }
 }
 
-function updateStrikeSound(motion, visual) {
-  if (game.audio.locked || !["strike", "capture", "grip"].includes(motion?.mode)) return;
-  const elapsed = Math.max(0, now() - motion.start);
-  const cue = motion.mode === "grip" ? "impact" : elapsed < WINDUP ? "creak" : "swish";
-  const offset = elapsed - (cue === "swish" ? WINDUP : 0);
-  const key = `${motion.start}/${cue}`;
-  const { file, volume, late } = SOUNDS[cue];
-  if (visual.audioCue === key || offset > late) return;
-  visual.audioCue = key;
-  void game.audio.play(`${AUDIO_ROOT}/${file}`, {
-    context: game.audio.environment, volume, offset: offset / 1000
-  }).catch(error => console.warn(`${TITLE} audio`, error));
+export function syncStrikeImpact(token,motion,visual,at=now()){
+  const target=motion?.targetId&&token?.parent?.tokens?.get(motion.targetId);
+  const targetValid=target&&!target.hidden&&!isTargetExcluded(token,target);
+  const ready=targetValid&&woodsImpactOccurred(motion,at);
+  const stamp=woodsImpactAt(motion)??motion?.start;
+  const impactKey=ready?String(stamp):null;
+  if(visual.screenImpactKey!==impactKey){visual.screenImpactKey=impactKey;refreshScreenEffects();}
+  if(game.audio.locked)return;
+  const entry=woodsCueAt(motion,at);if(!entry||entry.cue==="impact"&&!targetValid)return;
+  const {cue,stamp:cueStamp,offset}=entry,{file,volume,late}=SOUNDS[cue],key=cueStamp+"/"+cue;
+  if(visual.audioCue===key||offset>late)return;
+  visual.audioCue=key;
+  void game.audio.play(AUDIO_ROOT+"/"+file,{context:game.audio.environment,volume,offset:offset/1000}).catch(error=>console.warn(TITLE+" audio",error));
 }
-
 function destroyVisual({ shadow, arm, badge, releaseButton }) {
   for (const object of [shadow, arm, badge, releaseButton]) {
     if (object && !object.destroyed) object.destroy({ children: true });
@@ -342,15 +341,16 @@ export async function spawnAt(point) {
     name: TITLE, actorId: null, texture: { src: "icons/svg/mystery-man.svg" }, x: Math.round(point.x - size / 2), y: Math.round(point.y - size / 2),
     width: 1, height: 1, level: canvas.level.id, alpha: 0, displayName: CONST.TOKEN_DISPLAY_MODES.NONE,
     displayBars: CONST.TOKEN_DISPLAY_MODES.NONE, sight: { enabled: false },
-    flags: { [ID]: { woodsFingers: { reach: REACH, innerReach: REACH / 2, waitOutside: true, visibleWhileWaiting: true, showSpawnShadow: false } } }
+    flags: { [ID]: { woodsFingers: { reach: REACH, innerReach: REACH / 2, waitOutside: true, visibleWhileWaiting: true, showSpawnShadow: false, screenEffects: true } } }
   }]);
   return token;
 }
 
-function setMotion(token, reach, mode, from, to, duration, { armed = false, spent = [], targetId = null, capturePoint = null, settings = {} } = {}) {
+function setMotion(token, reach, mode, from, to, duration, { armed = false, spent = [], targetId = null, capturePoint = null, settings = {}, impactAt = null } = {}) {
   // Animation never rewrites radius/visibility. Only a settings operation supplies those fields.
+  const start=now(),hitAt=Number.isFinite(impactAt)?impactAt:["capture","strike"].includes(mode)?start+IMPACT:null;
   return writeEntityFields(token, ID, {
-    ...settings, armed, spent, motion: { mode, from, to, duration, targetId, capturePoint, start: now(), finishesAt: Date.now() + duration }
+    ...settings, armed, spent, motion: { mode, from, to, duration, targetId, capturePoint, start, impactAt:hitAt, finishesAt: Date.now() + duration }
   });
 }
 
@@ -435,7 +435,7 @@ async function advanceAmbush(token, state) {
     if (progress < 1) return;
     if (eligibleWithinReach(token, target, contactReach)) {
       const point = tokenCenter(target); const to = { x: point.x-origin.x, y: point.y-origin.y };
-      return setMotion(token, reach, "grip", to, to, 0, { armed, spent: [...new Set([...spent, target.id])], targetId: target.id });
+      return setMotion(token, reach, "grip", to, to, 0, { armed, spent: [...new Set([...spent, target.id])], targetId: target.id, impactAt:woodsImpactAt(motion) });
     }
     return setMotion(token, reach, armed ? "ambush" : "hide", motion.to, ORIGIN, RETRACT_DURATION, { armed, spent });
   }
@@ -444,7 +444,7 @@ async function advanceAmbush(token, state) {
     const point = { x: origin.x + motion.to.x, y: origin.y + motion.to.y, elevation: target?.elevation };
     if (eligibleWithinReach(token, target, reach) && insideCircle(origin, point, radius) && target.object?.bounds.contains(point.x, point.y) && clearPath(token, origin, point)) {
       if (!spent.includes(target.id)) spent.push(target.id);
-      return setMotion(token, reach, "grip", motion.to, motion.to, 0, { armed, spent, targetId: target.id });
+      return setMotion(token, reach, "grip", motion.to, motion.to, 0, { armed, spent, targetId: target.id, impactAt:woodsImpactAt(motion) });
     }
     return writeEntityFields(token, ID, { spent, "motion.targetId": null });
   }
@@ -548,10 +548,10 @@ async function runCommand(token, mode, reach) {
 }
 
 function readReachForCommand(state, value) { return Number.isFinite(value) ? reachOf({reach:value}) : reachOf(state); }
-async function applyReach(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow) {
-  return withEntityOperation(token, () => applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow));
+async function applyReach(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow, screenEffects) {
+  return withEntityOperation(token, () => applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow, screenEffects));
 }
-async function applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow) {
+async function applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow, screenEffects) {
   const state = stateOf(token);
   if (!game.user.isGM || token?.parent !== canvas.scene || !state) return false;
   const requested = { ...state };
@@ -560,12 +560,13 @@ async function applyReachNow(token, value, innerReach, waitOutside, visibleWhile
   if (waitOutside !== undefined) requested.waitOutside = waitOutside;
   if (visibleWhileWaiting !== undefined) requested.visibleWhileWaiting = visibleWhileWaiting;
   if (showSpawnShadow !== undefined) requested.showSpawnShadow = showSpawnShadow;
-  const { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, showSpawnShadow: shadow, contactReach } = settingsOf(requested);
-  const settings = { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, showSpawnShadow: shadow };
+  if (screenEffects !== undefined) requested.screenEffects = screenEffects;
+  const { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, showSpawnShadow: shadow, screenEffects: screen, contactReach } = settingsOf(requested);
+  const settings = { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, showSpawnShadow: shadow, screenEffects: screen };
   const motion = state.motion;
   const unchanged = Object.entries(settings).every(([key, val]) => state[key] === val);
   if (unchanged) return true;
-  // Pure shadow changes do not reset motion, queued contacts or the held target.
+  // Pure shadow/screen visual changes do not reset motion, queued contacts or the held target.
   const before=settingsOf(state);if(["reach","innerReach","waitOutside","visibleWhileWaiting"].every(key=>before[key]===settings[key])){await writeEntityFields(token,ID,settings);return true;}
   queuedContacts.delete(token);
   if (!motion) { await writeEntityFields(token, ID, settings); return true; }
@@ -631,7 +632,7 @@ const WOODS_FINGERS = {
   matches: token => Boolean(stateOf(token))
 };
 const monsters = [WOODS_FINGERS, BRAIZER, CARRION, DROWNED, BURROWER];
-const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); stopDrownedPreview(); stopBurrowerPreview(); };
+const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); stopDrownedPreview(); stopBurrowerPreview(); stopScreenPreview(); };
 function writeSelectedForm(element, token) {
   if (braizerMatches(token)) writeBraizerForm(element, braizerContext(token));
   else if (carrionMatches(token)) writeCarrionForm(element, carrionContext(token));
@@ -660,6 +661,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
       saveReach: function () { return this.saveFormSettings(); },
+      previewScreen: function () { const map={"woods-fingers":"woodsFingers","braizer":"braizer","the-drowned":"drowned","the-burrower":"burrower","carrion-witness":"carrionWitness"};if(game.user.isGM)return previewScreenEffect(map[this.monster?.id]); },
       spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : this.monster?.id === "the-drowned" ? spawnDrowned : this.monster?.id === "the-burrower" ? spawnBurrower : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
       previewBraizer: function (_event,target) { if(this.monster?.id==="braizer"&&game.user.isGM) return previewBraizerCue(this.element,target.dataset.cue); },
       stopBraizerPreview: function () { stopBraizerPreview(); },
@@ -724,7 +726,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     const values = braizer ? readBraizerForm(this.element) : carrion ? readCarrionForm(this.element) : drowned ? readDrownedForm(this.element) : burrower ? readBurrowerForm(this.element) : readSettingsForm(this.element);
     this.setSaveStatus("SavingSettings");
     try {
-      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : drowned ? await applyDrownedSettings(token, values) : burrower ? await applyBurrowerSettings(token,values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting, values.showSpawnShadow);
+      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : drowned ? await applyDrownedSettings(token, values) : burrower ? await applyBurrowerSettings(token,values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting, values.showSpawnShadow, values.screenEffects);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token.id) {
         writeSelectedForm(this.element, token);
         this.setSaveStatus(saved ? "SettingsSaved" : "SettingsFailed");

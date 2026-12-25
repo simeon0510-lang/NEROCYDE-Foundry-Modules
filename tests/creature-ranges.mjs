@@ -26,7 +26,7 @@ const selected = doc=>({ id:doc.id, document:doc, center:doc.object.center });
 game.user.targets=new Set([selected(outside)]);await horror.command(source,"strike",4);assert.equal(warnings.length,0,"out-of-range attempts do not display a toast");assert.equal(source.flags[id].woodsFingers.motion,undefined);
 game.user.targets=new Set([selected(boundary)]);await horror.command(source,"strike",4);assert.equal(source.flags[id].woodsFingers.motion.targetId,"edge");
 // A target leaves the circle after the virtual strike starts. It must not become gripped at impact.
-const state=source.flags[id].woodsFingers;state.motion.finishesAt=Date.now()-1;boundary.object.center={x:301,y:100};await horror.advanceAmbush(source,state);assert.equal(source.flags[id].woodsFingers.motion.targetId,null);
+const state=source.flags[id].woodsFingers;game.time.serverTime=state.motion.start+state.motion.duration;boundary.object.center={x:301,y:100};await horror.advanceAmbush(source,state);assert.equal(source.flags[id].woodsFingers.motion.targetId,null);
 // A previously held token outside the current radius must be released rather than obstruct movement.
 source.flags[id].woodsFingers={reach:4,motion:{mode:"grip",targetId:"edge",to:{x:200,y:0},from:{x:200,y:0},duration:0}};await horror.advanceAmbush(source,source.flags[id].woodsFingers);assert.equal(source.flags[id].woodsFingers.motion.mode,"hide");
 await horror.applyReach(source,2);assert.equal(source.flags[id].woodsFingers.reach,2);assert.equal(ranges.sceneRanges(scene,"one").find(r=>r.tokenId==="source" && r.kind==="warning").radius,100);
