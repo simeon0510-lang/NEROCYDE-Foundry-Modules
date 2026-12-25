@@ -83,6 +83,13 @@ export function drownedStunActive(source,target,now){
   const visit=state.aggroStuns?.find?.(v=>v.id===target.id);
   return Boolean(visit&&(visit.held??Number(visit.until)>now));
 }
+// Distinct vertical release slots prevent overlapping controls when several
+// creatures hold the same token. Keep the existing Woods Fingers slot at 18px.
+export function drownedReleaseSlot(source,target,candidates,now){
+  const holders=(candidates??[]).filter(t=>drownedStunActive(t,target,now)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const woods=(candidates??[]).some(t=>{const motion=t?.flags?.[DROWNED_ID]?.woodsFingers?.motion;return t.level===target.level&&["grip","capture"].includes(motion?.mode)&&motion.targetId===target.id;});
+  return Math.max(0,holders.findIndex(t=>t.id===source.id))+(woods?1:0);
+}
 // Actorless, movement-only stun; no character stats, damage, rolls or summoning.
 export function nextDrownedState(source,candidates,now){
   const state=drownedState(source);

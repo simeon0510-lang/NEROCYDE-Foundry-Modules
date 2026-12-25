@@ -1,3 +1,4 @@
+import { BURROWER, burrowerMatches, burrowerContext, spawnBurrower, applyBurrowerSettings, claimBurrowerController, resetBurrower, setBurrowerPosition, previewBurrowerCue, stopBurrowerPreview, syncBurrowerPreviewVolume, readBurrowerForm, writeBurrowerForm, BURROWER_FIELDS, isBurrowerStunned, isBurrowerStopping, releaseBurrower, burrowerReleaseButtons } from "./burrower.mjs";
 import { buildCreatureReleaseButton } from "./release-button.mjs";
 import { isTargetExcluded, targetFilterOptions, setExcludedTargets, highlightTarget, clearTargetHighlight, hasSceneTargetFilter, targetFilterChanged } from "./target-filter.mjs";
 import { BRAIZER, braizerMatches, braizerContext, spawnBraizer, applyBraizerSettings, resetBraizer, readBraizerForm, writeBraizerForm, BRAIZER_FIELDS, previewBraizerCue, stopBraizerPreview, syncBraizerPreviewVolume, claimBraizerController, braizerDiagnostic, isBraizerStunned, isBraizerStopping } from "./braizer.mjs";
@@ -94,20 +95,20 @@ function shape(texture) {
 
 function buildVisual(token) {
   const shadow = shape(art?.shadow);
-  shadow.name = `${TITLE} shadow Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  shadow.name = `${TITLE} shadow Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   shadow.eventMode = "none";
   shadow.visible = false;
   shadow.sortLayer = canvas.primary.background?.sortLayer ?? 0;
   shadow.sort = (canvas.primary.background?.sort ?? 0) + 0.03;
   const arm = new PIXI.Container();
-  arm.name = `${TITLE} Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  arm.name = `${TITLE} Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   arm.eventMode = "none";
   arm.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
   const spine = Array.from({ length: 49 }, () => new PIXI.Point());
   const shaft = arm.addChild(art?.finger ? new PIXI.SimpleRope(art.finger, spine) : new PIXI.Graphics());
   const grid = token.parent.grid.size;
   const badge = PIXI.Sprite.from("icons/svg/daze.svg");
-  badge.name = `${TITLE} stun Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  badge.name = `${TITLE} stun Р В Р’В Р вЂ™Р’В Р В РІР‚в„ўР вЂ™Р’В Р В Р’В Р В РІР‚В Р В Р’В Р Р†Р вЂљРЎв„ўР В Р вЂ Р Р†Р вЂљРЎвЂєР РЋРЎвЂєР В Р’В Р вЂ™Р’В Р В Р вЂ Р В РІР‚С™Р Р†РІР‚С›РЎС›Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   badge.eventMode = "none";
   badge.visible = false;
   badge.anchor.set(0.5);
@@ -304,6 +305,10 @@ function bindReleasePicker() {
       if(!button?.visible)continue;const local=button.toLocal(screen);if(!button.hitArea.contains(local.x,local.y))continue;
       event.preventDefault();event.stopImmediatePropagation();void releaseDrownedStun(source,target.id,enteredAt).catch(error=>console.error("The Drowned release",error));return;
     }
+    for(const {source,target,button,heldAt}of burrowerReleaseButtons()){
+      if(!button?.visible)continue;const local=button.toLocal(screen);if(!button.hitArea.contains(local.x,local.y))continue;
+      event.preventDefault();event.stopImmediatePropagation();void releaseBurrower(source,target.id,heldAt).catch(error=>console.error("The Burrower release",error));return;
+    }
   }, { capture: true, signal: releasePicker.signal });
 }
 
@@ -355,7 +360,7 @@ function eligibleWithinReach(token, target, reach) {
 }
 
 function isTarget(token, doc) {
-  return doc && doc !== token && !stateOf(doc) && !braizerMatches(doc) && !carrionMatches(doc) && !drownedMatches(doc) && !doc.hidden && !isTargetExcluded(token,doc) && doc.level === token.level;
+  return doc && doc !== token && !stateOf(doc) && !braizerMatches(doc) && !carrionMatches(doc) && !drownedMatches(doc) && !burrowerMatches(doc) && !doc.hidden && !isTargetExcluded(token,doc) && doc.level === token.level;
 }
 
 function distanceBetween(origin, point) {
@@ -575,7 +580,7 @@ async function applyReachNow(token, value, innerReach, waitOutside, visibleWhile
 function isStunned(token) {
   if (!token) return false;
   const pendingSource=pendingCaptures.get(token);
-  if ((pendingSource&&!isTargetExcluded(pendingSource,token)) || isBraizerStunned(token) || isDrownedStunned(token)) return true;
+  if ((pendingSource&&!isTargetExcluded(pendingSource,token)) || isBraizerStunned(token) || isDrownedStunned(token) || isBurrowerStunned(token)) return true;
   const sources = token.parent?.tokens?.contents ?? [];
   return sources.some(source => {
     const state = stateOf(source), motion = state?.motion;
@@ -612,7 +617,7 @@ Hooks.on("updateScene",(scene,changes,_options,userId)=>{
  if(panel?.rendered&&!panel.monster&&userId!==game.user.id)panel.renderTargetFilter(scene);
 });
 Hooks.on("preMoveToken", token => {
-  if (captureStops.has(token) || isBraizerStopping(token) || isDrownedStopping(token) || !isStunned(token)) return;
+  if (captureStops.has(token) || isBraizerStopping(token) || isDrownedStopping(token) || isBurrowerStopping(token) || !isStunned(token)) return;
   return false;
 });
 
@@ -625,12 +630,13 @@ const WOODS_FINGERS = {
   template: `modules/${ID}/templates/woods-fingers.hbs`,
   matches: token => Boolean(stateOf(token))
 };
-const monsters = [WOODS_FINGERS, BRAIZER, CARRION, DROWNED];
-const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); stopDrownedPreview(); };
+const monsters = [WOODS_FINGERS, BRAIZER, CARRION, DROWNED, BURROWER];
+const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); stopDrownedPreview(); stopBurrowerPreview(); };
 function writeSelectedForm(element, token) {
   if (braizerMatches(token)) writeBraizerForm(element, braizerContext(token));
   else if (carrionMatches(token)) writeCarrionForm(element, carrionContext(token));
   else if (drownedMatches(token)) writeDrownedForm(element, drownedContext(token));
+  else if (burrowerMatches(token)) writeBurrowerForm(element,burrowerContext(token));
   else writeSettingsForm(element, settingsOf(stateOf(token)));
 }
 const creatureFor = token => monsters.find(monster => monster.matches(token));
@@ -654,7 +660,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
       saveReach: function () { return this.saveFormSettings(); },
-      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : this.monster?.id === "the-drowned" ? spawnDrowned : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
+      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : this.monster?.id === "the-drowned" ? spawnDrowned : this.monster?.id === "the-burrower" ? spawnBurrower : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
       previewBraizer: function (_event,target) { if(this.monster?.id==="braizer"&&game.user.isGM) return previewBraizerCue(this.element,target.dataset.cue); },
       stopBraizerPreview: function () { stopBraizerPreview(); },
       previewCarrion: function () { if(this.monster?.id==="carrion-witness"&&game.user.isGM) return previewCarrionCue(this.element); },
@@ -671,6 +677,10 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         const status=this.element.querySelector("[data-braizer-diagnostic]");
         if(status)status.textContent=braizerDiagnostic(token);
       },
+      previewBurrower: function () { if(this.monster?.id==="the-burrower"&&game.user.isGM)return previewBurrowerCue(this.element); },
+      stopBurrowerPreview: function () { stopBurrowerPreview(); },
+      moveBurrower: function () { const token=canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value);if(!burrowerMatches(token)||!game.user.isGM)return;pickPoint(async point=>{await setBurrowerPosition(token,point);this.render();}); },
+      resetBurrower: async function () { const token=canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value);await this.saveFormSettings(token);await resetBurrower(token);return this.render(); },
       resetBraizer: async function () { const token=canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value); await this.saveFormSettings(token); await resetBraizer(token); return this.render(); },
       point: function () { pickPoint(point => { selectedPoint = point; this.setSaveStatus("PointSet"); }); },
       command: async function (_event, target) {
@@ -696,7 +706,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       monster: this.monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
-      ...(this.monster?.id === "braizer" ? braizerContext(selected) : this.monster?.id === "carrion-witness" ? carrionContext(selected) : this.monster?.id === "the-drowned" ? drownedContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
+      ...(this.monster?.id === "braizer" ? braizerContext(selected) : this.monster?.id === "carrion-witness" ? carrionContext(selected) : this.monster?.id === "the-drowned" ? drownedContext(selected) : this.monster?.id === "the-burrower" ? burrowerContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
       units: canvas.scene?.grid.units
     };
   }
@@ -707,14 +717,14 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     if (status) status.textContent = localize(key);
   }
   async saveFormSettings(token = canvas.scene?.tokens.get(this.element?.querySelector("[name=entity]")?.value)) {
-    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token) && !carrionMatches(token) && !drownedMatches(token))) return false;
+    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token) && !carrionMatches(token) && !drownedMatches(token) && !burrowerMatches(token))) return false;
     const revision = ++this.settingsRevision;
     const braizer = braizerMatches(token);
-    const carrion = carrionMatches(token), drowned = drownedMatches(token);
-    const values = braizer ? readBraizerForm(this.element) : carrion ? readCarrionForm(this.element) : drowned ? readDrownedForm(this.element) : readSettingsForm(this.element);
+    const carrion = carrionMatches(token), drowned = drownedMatches(token),burrower=burrowerMatches(token);
+    const values = braizer ? readBraizerForm(this.element) : carrion ? readCarrionForm(this.element) : drowned ? readDrownedForm(this.element) : burrower ? readBurrowerForm(this.element) : readSettingsForm(this.element);
     this.setSaveStatus("SavingSettings");
     try {
-      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : drowned ? await applyDrownedSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting, values.showSpawnShadow);
+      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : drowned ? await applyDrownedSettings(token, values) : burrower ? await applyBurrowerSettings(token,values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting, values.showSpawnShadow);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token.id) {
         writeSelectedForm(this.element, token);
         this.setSaveStatus(saved ? "SettingsSaved" : "SettingsFailed");
@@ -776,7 +786,8 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     if(this.monster?.id==="carrion-witness") for(const field of ["carrionVolume","carrionWingLandingVolume","carrionWingTakeoffVolume"])this.element.querySelector(`[name=${field}]`)?.addEventListener("input",()=>syncCarrionPreviewVolume(this.element));
     if(this.monster?.id==="the-drowned")for(const field of ["drownedVolume","drownedGazeVolume"])this.element.querySelector(`[name=${field}]`)?.addEventListener("input",()=>syncDrownedPreviewVolume(this.element));
-    for (const field of [...SETTING_FIELDS, ...BRAIZER_FIELDS, ...CARRION_FIELDS, ...DROWNED_FIELDS]) {
+    if(this.monster?.id==="the-burrower")this.element.querySelector("[name=burrowerMoveVolume]")?.addEventListener("input",()=>syncBurrowerPreviewVolume(this.element));
+    for (const field of [...SETTING_FIELDS, ...BRAIZER_FIELDS, ...CARRION_FIELDS, ...DROWNED_FIELDS, ...BURROWER_FIELDS]) {
       this.element.querySelector(`[name="${field}"]`)?.addEventListener("change", () => { void this.saveFormSettings(); });
     }
   }
@@ -808,6 +819,7 @@ function openEntity(id) {
   if(monster.id==="braizer")void claimBraizerController(canvas.scene?.tokens.get(id)).catch(console.warn);
   if(monster.id==="carrion-witness")void claimCarrionController(canvas.scene?.tokens.get(id)).catch(console.warn);
   if(monster.id==="the-drowned")void claimDrownedController(canvas.scene?.tokens.get(id)).catch(console.warn);
+  if(monster.id==="the-burrower")void claimBurrowerController(canvas.scene?.tokens.get(id)).catch(console.warn);
   panel.monster = monster;
   panel.selected = id;
   panel.render({ force: true });

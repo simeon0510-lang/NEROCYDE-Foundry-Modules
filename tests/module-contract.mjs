@@ -51,4 +51,6 @@ const carrion=await import("../modules/true-eldritch-horror-entities/scripts/car
 assert.equal((await carrion.spawnCarrion({x:100,y:100})).actorId,null);
 const drowned=await import("../modules/true-eldritch-horror-entities/scripts/drowned.mjs");
 assert.equal((await drowned.spawnDrowned({x:100,y:100})).actorId,null);
-console.log("PASS: foreign v14 game system, no Actor schema, all four creatures spawn as actorless tokens");
+const burrower=await import("../modules/true-eldritch-horror-entities/scripts/burrower.mjs");
+assert.equal((await burrower.spawnBurrower({x:100,y:100})).actorId,null);
+console.log("PASS: foreign v14 game system, no Actor schema, all five creatures spawn as actorless tokens");

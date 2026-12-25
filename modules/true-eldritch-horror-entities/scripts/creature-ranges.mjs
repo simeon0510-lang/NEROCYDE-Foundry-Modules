@@ -34,10 +34,10 @@ export function sceneRanges(scene, level) {
     for (const getRange of providers.values()) {
       const entry = getRange(token);
       if (!entry) continue;
-      const center = tokenCenter(token);
+      const defaultCenter = tokenCenter(token);
       // Providers may describe multiple concentric game zones; single-zone providers still work.
       for (const zone of entry.zones ?? [entry]) {
-        const radius = radiusInPixels(token, zone.reach);
+        const radius = radiusInPixels(token, zone.reach),center=zone.center??defaultCenter;
         if (center && radius) result.push({ tokenId: token.id, center, radius, color: zone.color ?? 0xe79b73, kind: zone.kind });
       }
     }

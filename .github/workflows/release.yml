@@ -24,6 +24,7 @@ jobs:
       - run: node tests/carrion-caws.mjs
       - run: node tests/carrion-wings.mjs
       - run: node tests/drowned.mjs
+      - run: node tests/burrower.mjs
       - run: node tests/map-motion.mjs
       - run: python scripts/build-release.py --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY"
       - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

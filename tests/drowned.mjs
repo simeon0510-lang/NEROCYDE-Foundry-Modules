@@ -131,4 +131,12 @@ assert.equal(game.modules.get(ID).api.isStunned(p),false);
 await filter.setExcludedTargets(scene,[]);Object.assign(hand.flags[ID].drowned,initial,{phase:"low",startedAt:time,aggroStuns:[]});
 p.x=350;for(const fn of hooks.get("updateToken")??[])fn(p,{x:350});await new Promise(r=>setTimeout(r,0));
 p.x=-350;for(const fn of hooks.get("updateToken")??[])fn(p,{x:-350});await new Promise(r=>setTimeout(r,0));assert(api.isStunned(p));assert(p.x>=148&&p.x<=150);assert(p.moveCalls>0);
+// Distinguish several simultaneous source locks; releasing an illusion never
+// releases another Drowned or the Woods Fingers contact.
+scene.tokens.contents=[hand,p,d,woods];p.object.center={x:p.x,y:p.y};d.flags[ID].drowned={...initial,phase:"raised",aggroStuns:[{id:p.id,held:true,inside:true,enteredAt:time}]};
+woods.flags[ID].woodsFingers={reach:4,innerReach:3,armed:true,motion:{mode:"grip",targetId:p.id,from:{x:0,y:0},to:{x:30,y:0}}};
+assert.equal(logic.drownedReleaseSlot(hand,p,scene.tokens.contents,time),1);assert.equal(logic.drownedReleaseSlot(d,p,scene.tokens.contents,time),2);
+assert(await mob.releaseDrownedStun(hand,p.id));assert(!logic.drownedStunActive(hand,p,time));assert(logic.drownedStunActive(d,p,time));assert(api.isStunned(p));
+assert.equal(logic.drownedReleaseSlot(d,p,scene.tokens.contents,time),1);assert(await mob.releaseDrownedStun(d,p.id));assert(!logic.drownedStunActive(d,p,time));assert(api.isStunned(p));
+woods.flags[ID].woodsFingers.motion={mode:"hide"};assert(!api.isStunned(p));
 console.log("PASS: actual movement/filter hooks react even with stale Pixi positions, movement-only persistent stun with explicit GM release/rearm, no damage or actor data.");

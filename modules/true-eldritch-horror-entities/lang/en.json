@@ -127,7 +127,31 @@
       "SoundRadius": "Bubbling sound radius",
       "StunEnabled": "Stun on Aggro entry",
       "GazeSound": "Gaze sound",
-      "GazeVolume": "Gaze volume"
+      "GazeVolume": "Gaze volume",
+      "ReleaseIllusion": "Release Illusion"
+    },
+    "Burrower": {
+      "Description": "An unseen underground creature advances one-for-one with accepted movement inside its fixed detection zone. On contact, it holds the target until the GM releases it.",
+      "Spawn": "Place The Burrower",
+      "Reach": "Detection radius",
+      "Armed": "React to moving tokens",
+      "GripEnabled": "Show grasping hands",
+      "GripScale": "Grip overlay scale",
+      "GripArt": "Custom grip image",
+      "ReleaseGrip": "Release Burrower",
+      "Reset": "Reset to spawn point",
+      "Hint": "Invisible before contact. Moves only when its chosen target moves inside the detection circle. Release manually; no damage or rolls.",
+      "PickPoint": "Choose the fixed detection center on the map.",
+      "Phase": {
+        "waiting": "Waiting underground",
+        "following": "Tracking movement",
+        "held": "Holding a target"
+      },
+      "Move": "Move underground position",
+      "SoundRadius": "Movement sound radius",
+      "MoveSound": "Underground movement sound",
+      "MoveVolume": "Movement volume",
+      "DefaultArt": "Default hands overlay"
     }
   }
 }

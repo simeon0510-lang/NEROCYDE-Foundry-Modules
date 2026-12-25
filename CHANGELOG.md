@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.15
+
+### Eldritch Horror 0.6.0
+
+- Added The Burrower, an actorless creature with a fixed detection circle, invisible to players before contact. The GM sees its fixed spawn point and current underground position and can reset or reposition it.
+- Follows the first eligible moving target by the same accepted scene-path distance inside its zone, clipping boundary crossings and checking walls/contact footprint. Stationary, pending and teleport movement do not move it; duplicate movement events do not accumulate extra distance.
+- Contact places the approved wraparound hands overlay around the target while preserving its visible center. Movement is blocked until the GM manually releases the target using **Release Burrower**, and re-arms after leaving and re-entering the zone. No character stats, damage, rolls or notifications.
+- Underground movement audio tracks its real position, uses one short fading loop only during actual movement, and has independent radius, mute, volume, custom path and preview controls. Included CC0 source credits.
+- The Drowned now uses a distinct eye-marked **Release Illusion** control. Multiple creature holds are released independently, with separately positioned controls. Woods Fingers retains **Release finger**.
+- Added regression tests for exact motion, boundary clipping, path/contact stops, global exclusions, actorless menu, persistent release, movement audio and independent source holds.
+
+No other module versions changed.
+
 ## v0.1.14
 
 ### Eldritch Horror 0.5.1
