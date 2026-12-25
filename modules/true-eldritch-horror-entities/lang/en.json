@@ -35,7 +35,9 @@
       "TargetFilter": "Scene target filter",
       "FilterHint": "All Eldritch Horror creatures on this scene ignore checked tokens. Hover to highlight. Changes apply immediately.",
       "FilterEmpty": "No ordinary tokens in this scene.",
-      "FilterHidden": "hidden"
+      "FilterHidden": "hidden",
+      "ShowSpawnShadow": "Show Spawn Shadow",
+      "SpawnShadowHint": "Optional ground shadow at the finger’s spawn position, off by default. Hidden waiting artwork remains hidden."
     },
     "Library": {
       "Title": "Eldritch Horror",

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.14
+
+### Eldritch Horror 0.5.1
+
+- Woods Fingers no longer reveal their spawn point through a ground shadow by default, including existing placed creatures.
+- Added the per-entity **Show Spawn Shadow** setting to the finger's own settings. Changes apply immediately without respawning or interrupting its animation. Hidden waiting artwork and native hidden tokens remain hidden.
+- GM radius overlays, tracking, strike artwork and movement/stun behavior are unchanged. Added focused visibility and settings regression tests.
+
+No other module versions changed.
+
 ## v0.1.13
 
 ### Eldritch Horror 0.5.0

@@ -6,7 +6,7 @@ import { DROWNED, drownedMatches, drownedContext, spawnDrowned, applyDrownedSett
 import { makeUnifiedFinger, continuousSpine, continuousSilhouette } from "./finger-mesh.mjs";
 import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
-import { contactSettings, movementContact, waitingArtworkVisible } from "./contact-zones.mjs";
+import { contactSettings, movementContact, waitingArtworkVisible, spawnShadowVisible } from "./contact-zones.mjs";
 import { installEntityDoubleClick, installEntitySelectionGuard } from "./entity-interaction.mjs";
 import { radiusInPixels, tokenCenter, insideCircle, withinCreatureReach, clampVector, registerRangeProvider, toggleCreatureRadii, creatureRadiiVisible } from "./creature-ranges.mjs";
 
@@ -94,19 +94,20 @@ function shape(texture) {
 
 function buildVisual(token) {
   const shadow = shape(art?.shadow);
-  shadow.name = `${TITLE} shadow Р В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  shadow.name = `${TITLE} shadow Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   shadow.eventMode = "none";
+  shadow.visible = false;
   shadow.sortLayer = canvas.primary.background?.sortLayer ?? 0;
   shadow.sort = (canvas.primary.background?.sort ?? 0) + 0.03;
   const arm = new PIXI.Container();
-  arm.name = `${TITLE} Р В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  arm.name = `${TITLE} Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   arm.eventMode = "none";
   arm.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
   const spine = Array.from({ length: 49 }, () => new PIXI.Point());
   const shaft = arm.addChild(art?.finger ? new PIXI.SimpleRope(art.finger, spine) : new PIXI.Graphics());
   const grid = token.parent.grid.size;
   const badge = PIXI.Sprite.from("icons/svg/daze.svg");
-  badge.name = `${TITLE} stun Р В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
+  badge.name = `${TITLE} stun Р В Р’В Р Р†Р вЂљРІвЂћСћР В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   badge.eventMode = "none";
   badge.visible = false;
   badge.anchor.set(0.5);
@@ -173,7 +174,7 @@ function updateVisual(token, visual) {
     }
   }
   const visibleDuringWatch = waitingArtworkVisible(state);
-  shadow.visible = visibleDuringWatch;
+  shadow.visible = spawnShadowVisible(state,token.hidden);
   if (!visibleDuringWatch) { arm.visible = false; badge.visible = false; if (releaseButton) releaseButton.visible = false; return; }
   shadow.position.set(x, y);
   if (shadow.elevation !== token.elevation) {
@@ -336,7 +337,7 @@ export async function spawnAt(point) {
     name: TITLE, actorId: null, texture: { src: "icons/svg/mystery-man.svg" }, x: Math.round(point.x - size / 2), y: Math.round(point.y - size / 2),
     width: 1, height: 1, level: canvas.level.id, alpha: 0, displayName: CONST.TOKEN_DISPLAY_MODES.NONE,
     displayBars: CONST.TOKEN_DISPLAY_MODES.NONE, sight: { enabled: false },
-    flags: { [ID]: { woodsFingers: { reach: REACH, innerReach: REACH / 2, waitOutside: true, visibleWhileWaiting: true } } }
+    flags: { [ID]: { woodsFingers: { reach: REACH, innerReach: REACH / 2, waitOutside: true, visibleWhileWaiting: true, showSpawnShadow: false } } }
   }]);
   return token;
 }
@@ -542,10 +543,10 @@ async function runCommand(token, mode, reach) {
 }
 
 function readReachForCommand(state, value) { return Number.isFinite(value) ? reachOf({reach:value}) : reachOf(state); }
-async function applyReach(token, value, innerReach, waitOutside, visibleWhileWaiting) {
-  return withEntityOperation(token, () => applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting));
+async function applyReach(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow) {
+  return withEntityOperation(token, () => applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow));
 }
-async function applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting) {
+async function applyReachNow(token, value, innerReach, waitOutside, visibleWhileWaiting, showSpawnShadow) {
   const state = stateOf(token);
   if (!game.user.isGM || token?.parent !== canvas.scene || !state) return false;
   const requested = { ...state };
@@ -553,11 +554,14 @@ async function applyReachNow(token, value, innerReach, waitOutside, visibleWhile
   if (Number.isFinite(innerReach)) requested.innerReach = innerReach;
   if (waitOutside !== undefined) requested.waitOutside = waitOutside;
   if (visibleWhileWaiting !== undefined) requested.visibleWhileWaiting = visibleWhileWaiting;
-  const { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, contactReach } = settingsOf(requested);
-  const settings = { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible };
+  if (showSpawnShadow !== undefined) requested.showSpawnShadow = showSpawnShadow;
+  const { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, showSpawnShadow: shadow, contactReach } = settingsOf(requested);
+  const settings = { reach, innerReach: inner, waitOutside: wait, visibleWhileWaiting: visible, showSpawnShadow: shadow };
   const motion = state.motion;
   const unchanged = Object.entries(settings).every(([key, val]) => state[key] === val);
   if (unchanged) return true;
+  // Pure shadow changes do not reset motion, queued contacts or the held target.
+  const before=settingsOf(state);if(["reach","innerReach","waitOutside","visibleWhileWaiting"].every(key=>before[key]===settings[key])){await writeEntityFields(token,ID,settings);return true;}
   queuedContacts.delete(token);
   if (!motion) { await writeEntityFields(token, ID, settings); return true; }
   const target = token.parent.tokens.get(motion.targetId), radius = reachInPixels(token, reach);
@@ -710,7 +714,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     const values = braizer ? readBraizerForm(this.element) : carrion ? readCarrionForm(this.element) : drowned ? readDrownedForm(this.element) : readSettingsForm(this.element);
     this.setSaveStatus("SavingSettings");
     try {
-      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : drowned ? await applyDrownedSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
+      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : drowned ? await applyDrownedSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting, values.showSpawnShadow);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token.id) {
         writeSelectedForm(this.element, token);
         this.setSaveStatus(saved ? "SettingsSaved" : "SettingsFailed");

@@ -10,7 +10,7 @@ globalThis.game={user:{id:"gm",isGM:true,targets:new Set()},users:{activeGM:{id:
 globalThis.canvas={scene,ready:true,level:{id:"one"},tokens:{placeables:[source.object,player.object]}};
 globalThis.CONFIG={Token:{movement:{actions:{teleport:{teleport:true},walk:{}}}}};globalThis.foundry={applications:{api:{ApplicationV2:class{},HandlebarsApplicationMixin:x=>x}}};globalThis.ui={notifications:{warn(){}}};
 const zones=await import("../modules/true-eldritch-horror-entities/scripts/contact-zones.mjs");const ranges=await import("../modules/true-eldritch-horror-entities/scripts/creature-ranges.mjs");const horror=await import("../modules/true-eldritch-horror-entities/scripts/woods-fingers.mjs");
-assert.deepEqual(zones.contactSettings({reach:4}),{reach:4,innerReach:2,waitOutside:true,visibleWhileWaiting:true,contactReach:2});
+assert.deepEqual(zones.contactSettings({reach:4}),{reach:4,innerReach:2,waitOutside:true,visibleWhileWaiting:true,showSpawnShadow:false,contactReach:2});
 assert.equal(zones.contactSettings({reach:4,innerReach:8}).innerReach,4);
 assert.equal(zones.contactSettings({reach:4,innerReach:1,waitOutside:false}).contactReach,4);
 const entry=zones.firstCircleEntry(origin,{x:-150,y:0},{x:150,y:0},100);assert(entry.x>=-100 && entry.x<-98);
@@ -35,3 +35,13 @@ console.log("PASS: defaults, colored zones, non-stunning outer warning, fast pat
 for(const mode of ["watch","ambush"]){assert.equal(zones.waitingArtworkVisible({visibleWhileWaiting:false,motion:{mode}}),false);assert.equal(zones.waitingArtworkVisible({visibleWhileWaiting:true,motion:{mode}}),true);}
 for(const mode of ["capture","strike","grip","extend"]){assert.equal(zones.waitingArtworkVisible({visibleWhileWaiting:false,motion:{mode}}),true);}
 console.log("PASS: waiting artwork hidden for all viewers, visible on attack; radius overlay independent");
+
+for(const mode of ["hide","ambush","watch","strike","capture","grip","extend"]){
+  assert.equal(zones.spawnShadowVisible({motion:{mode}}),false,"legacy entities must default to no shadow");
+  assert.equal(zones.spawnShadowVisible({showSpawnShadow:false,motion:{mode}}),false);
+  assert.equal(zones.spawnShadowVisible({showSpawnShadow:true,visibleWhileWaiting:true,motion:{mode}}),true);
+  assert.equal(zones.spawnShadowVisible({showSpawnShadow:true,motion:{mode}},true),false,"native hidden entity cannot reveal shadow");
+}
+assert.equal(zones.spawnShadowVisible({showSpawnShadow:true,visibleWhileWaiting:false,motion:{mode:"watch"}}),false);
+assert.equal(zones.spawnShadowVisible({showSpawnShadow:true,visibleWhileWaiting:false,motion:{mode:"strike"}}),true);
+console.log("PASS: spawn shadow is strictly opt-in for every pose, never overrides hidden waiting or hidden token state");

@@ -5,7 +5,7 @@ export function contactSettings(state, fallback = 4) {
   const inner = Number(state?.innerReach);
   const innerReach = Number.isFinite(inner) && inner > 0 ? Math.min(reach, Math.max(0.5, inner)) : Math.max(0.5, reach / 2);
   const waitOutside = state?.waitOutside !== false;
-  return { reach, innerReach, waitOutside, visibleWhileWaiting: state?.visibleWhileWaiting !== false, contactReach: waitOutside ? innerReach : reach };
+  return { reach, innerReach, waitOutside, visibleWhileWaiting: state?.visibleWhileWaiting !== false, showSpawnShadow: state?.showSpawnShadow === true, contactReach: waitOutside ? innerReach : reach };
 }
 // Intersect a virtual token's traveled segment with the contact circle. A tiny inward
 // offset keeps the rounded scene placement on the inside of the circle.
@@ -40,3 +40,7 @@ export function waitingArtworkVisible(state) {
   const mode = state?.motion?.mode;
   return !["watch", "ambush"].includes(mode) || contactSettings(state).visibleWhileWaiting;
 }
+
+// Spawn shadow is an opt-in visual aid. It must not bypass hidden waiting art
+// or the native hidden-token setting. Legacy entities have no explicit flag.
+export function spawnShadowVisible(state,hidden=false){return !hidden&&state?.showSpawnShadow===true&&waitingArtworkVisible(state);}
