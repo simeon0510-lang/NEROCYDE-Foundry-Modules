@@ -108,7 +108,7 @@ function refresh(region) {
         canvas.app.ticker.add(tick);
       }
       const geometry = new PIXI.Geometry().addAttribute("aVertexPosition", vertices, 2).addIndex(indices);
-      const edge = regionEdgeTexture(region, bounds, 2 + softness * 1.52, 1 + softness * 0.38);
+      const edge = regionEdgeTexture(region, bounds, 2 + softness * 1.52, 1 + softness * 0.38, { preserveInterior:true });
       const angle = direction * Math.PI / 180;
       const shader = PIXI.Shader.from(VERTEX, FRAGMENT, {
         edgeTexture: edge, bounds: [bounds.x, bounds.y, bounds.width, bounds.height],

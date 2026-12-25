@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.12
+
+### Map Motion 0.1.1
+
+- Fix ground mist disappearing from small, thin and diagonal regions when the edge softness exceeded the available interior.
+- Adapt the mist feather width to each region and safely fall back to its original antialiased outline if erosion would erase the visible interior.
+- Added regression tests for thin/tiny/diagonal geometry, disabled and different-level regions, and correct placement below Foundry's native fog of war.
+- Standalone module behavior, old flag migration, and water/foliage animation are unchanged.
+
+No other module versions changed.
+
 ## v0.1.11
 
 ### Eldritch Horror 0.4.1
