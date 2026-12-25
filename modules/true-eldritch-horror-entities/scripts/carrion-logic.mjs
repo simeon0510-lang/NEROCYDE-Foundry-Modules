@@ -6,6 +6,7 @@ export const CARRION_ID = "true-eldritch-horror-entities";
 export const CARRION_TITLE = "Carrion Witness";
 export const CARRION_AUDIO_VARIANTS = Object.freeze(["carrion-caw-1.mp3","carrion-caw-2.mp3"].map(name=>`modules/${CARRION_ID}/assets/${name}`));
 export const CARRION_AUDIO = CARRION_AUDIO_VARIANTS[0];
+export const CARRION_WINGS=Object.freeze({landing:`modules/${CARRION_ID}/assets/carrion-wings-landing.ogg`,departing:`modules/${CARRION_ID}/assets/carrion-wings-takeoff.ogg`});
 export const carrionState = token => token?.flags?.[CARRION_ID]?.carrionWitness;
 export const carrionMatches = token => Boolean(carrionState(token));
 
@@ -20,6 +21,9 @@ export function carrionSettings(state = {}) {
     screechEnabled: state.screechEnabled !== false,
     screechAudio: soundPath(state.screechAudio),
     screechVolume: volumePercent(state.screechVolume, 70),
+    wingLandingEnabled:state.wingLandingEnabled!==false,wingLandingAudio:soundPath(state.wingLandingAudio),wingLandingVolume:volumePercent(state.wingLandingVolume,55),
+    wingTakeoffEnabled:state.wingTakeoffEnabled!==false,wingTakeoffAudio:soundPath(state.wingTakeoffAudio),wingTakeoffVolume:volumePercent(state.wingTakeoffVolume,55),
+    wingRadius:clamp(state.wingRadius,0.5,100,15),
     landingSeconds: clamp(state.landingSeconds, 0.5, 12, 1.5),
     takeoffSeconds: clamp(state.takeoffSeconds, 0.5, 12, 2),
     leaveDelay: clamp(state.leaveDelay, 0, 30, 2),
@@ -150,6 +154,33 @@ export function carrionSoundTargets(tokens, listeners, available) {
   for (const token of tokens) {
     const paths = carrionCues(carrionState(token), available), gain = carrionSoundGain(token, listeners);
     if (paths.length && gain > 0) desired.set(token.id,{paths,gain});
+  }
+  return desired;
+}
+export function carrionWingCue(state,phase,available=true){
+  const settings=carrionSettings(state),landing=phase==="landing";
+  if(!["landing","departing"].includes(phase)||!(landing?settings.wingLandingEnabled:settings.wingTakeoffEnabled))return "";
+  const custom=landing?settings.wingLandingAudio:settings.wingTakeoffAudio;
+  return custom||((available===true||available?.includes?.(CARRION_WINGS[phase]))?CARRION_WINGS[phase]:"");
+}
+export function carrionWingGain(source,listeners,candidates=source?.parent?.tokens?.contents){
+  const state=carrionState(source),settings=carrionSettings(state),phase=state?.phase;
+  if(!state||source.hidden||!["landing","departing"].includes(phase))return 0;
+  if(phase==="landing"&&(!settings.armed||!nearestCarrionTarget(source,candidates,settings.presence)||!settings.wingLandingEnabled))return 0;
+  if(phase==="departing"&&(!settings.wingTakeoffEnabled||(settings.armed&&nearestCarrionTarget(source,candidates,settings.presence))))return 0;
+  const origin=carrionCenter(source),radius=radiusInPixels(source,settings.wingRadius),volume=phase==="landing"?settings.wingLandingVolume:settings.wingTakeoffVolume;
+  if(!origin||!radius)return 0;
+  let gain=0;
+  for(const listener of listeners??[]){if(listener.level!==source.level||!listener.point)continue;const d=Math.hypot(listener.point.x-origin.x,listener.point.y-origin.y);if(d<radius)gain=Math.max(gain,(1-d/radius)*volume/100);}
+  return gain;
+}
+export function carrionWingTargets(tokens,listeners,available,at){
+  const desired=new Map();
+  for(const token of tokens){const state=carrionState(token),phase=state?.phase;
+    if(!["landing","departing"].includes(phase))continue;
+    const elapsed=Math.max(0,at-Number(state.startedAt??at));
+    if(elapsed>=carrionPhaseDuration(state))continue;
+    desired.set(token.id,{key:`${phase}/${state.startedAt}`,path:carrionWingCue(state,phase,available),gain:carrionWingGain(token,listeners),elapsed});
   }
   return desired;
 }

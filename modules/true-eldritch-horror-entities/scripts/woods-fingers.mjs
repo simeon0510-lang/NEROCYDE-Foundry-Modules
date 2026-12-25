@@ -1,6 +1,8 @@
+import { buildCreatureReleaseButton } from "./release-button.mjs";
 import { isTargetExcluded, targetFilterOptions, setExcludedTargets, highlightTarget, clearTargetHighlight, hasSceneTargetFilter, targetFilterChanged } from "./target-filter.mjs";
 import { BRAIZER, braizerMatches, braizerContext, spawnBraizer, applyBraizerSettings, resetBraizer, readBraizerForm, writeBraizerForm, BRAIZER_FIELDS, previewBraizerCue, stopBraizerPreview, syncBraizerPreviewVolume, claimBraizerController, braizerDiagnostic, isBraizerStunned, isBraizerStopping } from "./braizer.mjs";
 import { CARRION, carrionMatches, carrionContext, spawnCarrion, applyCarrionSettings, readCarrionForm, writeCarrionForm, CARRION_FIELDS, previewCarrionCue, stopCarrionPreview, syncCarrionPreviewVolume, claimCarrionController } from "./carrion-witness.mjs";
+import { DROWNED, drownedMatches, drownedContext, spawnDrowned, applyDrownedSettings, readDrownedForm, writeDrownedForm, DROWNED_FIELDS, isDrownedStunned, isDrownedStopping, drownedReleaseButtons, releaseDrownedStun, previewDrownedCue, stopDrownedPreview, syncDrownedPreviewVolume, claimDrownedController } from "./drowned.mjs";
 import { makeUnifiedFinger, continuousSpine, continuousSilhouette } from "./finger-mesh.mjs";
 import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
@@ -90,40 +92,21 @@ function shape(texture) {
   return texture ? new PIXI.Sprite(texture) : new PIXI.Graphics();
 }
 
-function buildReleaseButton(token) {
-  const button = new PIXI.Graphics();
-  button.name = `${TITLE} release · ${token.id}`;
-  button.visible = false;
-  button.eventMode = "static";
-  button.cursor = "pointer";
-  const label = new PIXI.Text(localize("Release"), {
-    fontFamily: "sans-serif", fontSize: 13, fontWeight: "600", fill: 0xf3ddad
-  });
-  label.anchor.set(0.5);
-  label.eventMode = "none";
-  const width = Math.ceil(label.width) + 22;
-  button.hitArea = new PIXI.Rectangle(-width / 2, -13, width, 26);
-  button.lineStyle(1, 0xb49765).beginFill(0x211c16, 0.96)
-    .drawRoundedRect(-width / 2, -13, width, 26, 6).endFill();
-  button.addChild(label);
-  return canvas.interface.addChild(button);
-}
-
 function buildVisual(token) {
   const shadow = shape(art?.shadow);
-  shadow.name = `${TITLE} shadow · ${token.id}`;
+  shadow.name = `${TITLE} shadow Р В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   shadow.eventMode = "none";
   shadow.sortLayer = canvas.primary.background?.sortLayer ?? 0;
   shadow.sort = (canvas.primary.background?.sort ?? 0) + 0.03;
   const arm = new PIXI.Container();
-  arm.name = `${TITLE} · ${token.id}`;
+  arm.name = `${TITLE} Р В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   arm.eventMode = "none";
   arm.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
   const spine = Array.from({ length: 49 }, () => new PIXI.Point());
   const shaft = arm.addChild(art?.finger ? new PIXI.SimpleRope(art.finger, spine) : new PIXI.Graphics());
   const grid = token.parent.grid.size;
   const badge = PIXI.Sprite.from("icons/svg/daze.svg");
-  badge.name = `${TITLE} stun · ${token.id}`;
+  badge.name = `${TITLE} stun Р В РІР‚в„ўР вЂ™Р’В· ${token.id}`;
   badge.eventMode = "none";
   badge.visible = false;
   badge.anchor.set(0.5);
@@ -140,7 +123,7 @@ function buildVisual(token) {
     }
   }
   canvas.primary.addChild(shadow, arm, badge);
-  const releaseButton = game.user.isGM ? buildReleaseButton(token) : null;
+  const releaseButton = game.user.isGM ? buildCreatureReleaseButton(token,TITLE,localize("Release")) : null;
   canvas.primary.sortDirty = true;
   return { arm, shadow, shaft, spine, badge, releaseButton };
 }
@@ -314,7 +297,11 @@ function bindReleasePicker() {
       event.preventDefault();
       event.stopImmediatePropagation();
       void withEntityOperation(token, () => severGrip(token, grip)).catch(error => console.error(`${TITLE} release`, error));
-      break;
+      return;
+    }
+    for(const {source,target,button,enteredAt}of drownedReleaseButtons()){
+      if(!button?.visible)continue;const local=button.toLocal(screen);if(!button.hitArea.contains(local.x,local.y))continue;
+      event.preventDefault();event.stopImmediatePropagation();void releaseDrownedStun(source,target.id,enteredAt).catch(error=>console.error("The Drowned release",error));return;
     }
   }, { capture: true, signal: releasePicker.signal });
 }
@@ -367,7 +354,7 @@ function eligibleWithinReach(token, target, reach) {
 }
 
 function isTarget(token, doc) {
-  return doc && doc !== token && !stateOf(doc) && !braizerMatches(doc) && !carrionMatches(doc) && !doc.hidden && !isTargetExcluded(token,doc) && doc.level === token.level;
+  return doc && doc !== token && !stateOf(doc) && !braizerMatches(doc) && !carrionMatches(doc) && !drownedMatches(doc) && !doc.hidden && !isTargetExcluded(token,doc) && doc.level === token.level;
 }
 
 function distanceBetween(origin, point) {
@@ -584,7 +571,7 @@ async function applyReachNow(token, value, innerReach, waitOutside, visibleWhile
 function isStunned(token) {
   if (!token) return false;
   const pendingSource=pendingCaptures.get(token);
-  if ((pendingSource&&!isTargetExcluded(pendingSource,token)) || isBraizerStunned(token)) return true;
+  if ((pendingSource&&!isTargetExcluded(pendingSource,token)) || isBraizerStunned(token) || isDrownedStunned(token)) return true;
   const sources = token.parent?.tokens?.contents ?? [];
   return sources.some(source => {
     const state = stateOf(source), motion = state?.motion;
@@ -621,7 +608,7 @@ Hooks.on("updateScene",(scene,changes,_options,userId)=>{
  if(panel?.rendered&&!panel.monster&&userId!==game.user.id)panel.renderTargetFilter(scene);
 });
 Hooks.on("preMoveToken", token => {
-  if (captureStops.has(token) || isBraizerStopping(token) || !isStunned(token)) return;
+  if (captureStops.has(token) || isBraizerStopping(token) || isDrownedStopping(token) || !isStunned(token)) return;
   return false;
 });
 
@@ -634,11 +621,12 @@ const WOODS_FINGERS = {
   template: `modules/${ID}/templates/woods-fingers.hbs`,
   matches: token => Boolean(stateOf(token))
 };
-const monsters = [WOODS_FINGERS, BRAIZER, CARRION];
-const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); };
+const monsters = [WOODS_FINGERS, BRAIZER, CARRION, DROWNED];
+const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); stopDrownedPreview(); };
 function writeSelectedForm(element, token) {
   if (braizerMatches(token)) writeBraizerForm(element, braizerContext(token));
   else if (carrionMatches(token)) writeCarrionForm(element, carrionContext(token));
+  else if (drownedMatches(token)) writeDrownedForm(element, drownedContext(token));
   else writeSettingsForm(element, settingsOf(stateOf(token)));
 }
 const creatureFor = token => monsters.find(monster => monster.matches(token));
@@ -662,11 +650,16 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
       saveReach: function () { return this.saveFormSettings(); },
-      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
+      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : this.monster?.id === "the-drowned" ? spawnDrowned : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
       previewBraizer: function (_event,target) { if(this.monster?.id==="braizer"&&game.user.isGM) return previewBraizerCue(this.element,target.dataset.cue); },
       stopBraizerPreview: function () { stopBraizerPreview(); },
       previewCarrion: function () { if(this.monster?.id==="carrion-witness"&&game.user.isGM) return previewCarrionCue(this.element); },
+      previewCarrionLanding: function () { if(this.monster?.id==="carrion-witness"&&game.user.isGM)return previewCarrionCue(this.element,"landing"); },
+      previewCarrionTakeoff: function () { if(this.monster?.id==="carrion-witness"&&game.user.isGM)return previewCarrionCue(this.element,"departing"); },
       stopCarrionPreview: function () { stopCarrionPreview(); },
+      previewDrowned: function () { if(this.monster?.id==="the-drowned"&&game.user.isGM) return previewDrownedCue(this.element); },
+      previewDrownedGaze: function () { if(this.monster?.id==="the-drowned"&&game.user.isGM)return previewDrownedCue(this.element,"gaze"); },
+      stopDrownedPreview: function () { stopDrownedPreview(); },
       braizerDiagnostic: async function () {
         const token=canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value);
         if(!braizerMatches(token)||!game.user.isGM)return;
@@ -699,7 +692,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       monster: this.monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
-      ...(this.monster?.id === "braizer" ? braizerContext(selected) : this.monster?.id === "carrion-witness" ? carrionContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
+      ...(this.monster?.id === "braizer" ? braizerContext(selected) : this.monster?.id === "carrion-witness" ? carrionContext(selected) : this.monster?.id === "the-drowned" ? drownedContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
       units: canvas.scene?.grid.units
     };
   }
@@ -710,14 +703,14 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     if (status) status.textContent = localize(key);
   }
   async saveFormSettings(token = canvas.scene?.tokens.get(this.element?.querySelector("[name=entity]")?.value)) {
-    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token) && !carrionMatches(token))) return false;
+    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token) && !carrionMatches(token) && !drownedMatches(token))) return false;
     const revision = ++this.settingsRevision;
     const braizer = braizerMatches(token);
-    const carrion = carrionMatches(token);
-    const values = braizer ? readBraizerForm(this.element) : carrion ? readCarrionForm(this.element) : readSettingsForm(this.element);
+    const carrion = carrionMatches(token), drowned = drownedMatches(token);
+    const values = braizer ? readBraizerForm(this.element) : carrion ? readCarrionForm(this.element) : drowned ? readDrownedForm(this.element) : readSettingsForm(this.element);
     this.setSaveStatus("SavingSettings");
     try {
-      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
+      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : drowned ? await applyDrownedSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token.id) {
         writeSelectedForm(this.element, token);
         this.setSaveStatus(saved ? "SettingsSaved" : "SettingsFailed");
@@ -777,8 +770,9 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         this.element.querySelector(`[name="${field}"]`)?.addEventListener("input",()=>syncBraizerPreviewVolume(this.element,kind));
       }
     }
-    if(this.monster?.id==="carrion-witness") this.element.querySelector("[name=carrionVolume]")?.addEventListener("input",()=>syncCarrionPreviewVolume(this.element));
-    for (const field of [...SETTING_FIELDS, ...BRAIZER_FIELDS, ...CARRION_FIELDS]) {
+    if(this.monster?.id==="carrion-witness") for(const field of ["carrionVolume","carrionWingLandingVolume","carrionWingTakeoffVolume"])this.element.querySelector(`[name=${field}]`)?.addEventListener("input",()=>syncCarrionPreviewVolume(this.element));
+    if(this.monster?.id==="the-drowned")for(const field of ["drownedVolume","drownedGazeVolume"])this.element.querySelector(`[name=${field}]`)?.addEventListener("input",()=>syncDrownedPreviewVolume(this.element));
+    for (const field of [...SETTING_FIELDS, ...BRAIZER_FIELDS, ...CARRION_FIELDS, ...DROWNED_FIELDS]) {
       this.element.querySelector(`[name="${field}"]`)?.addEventListener("change", () => { void this.saveFormSettings(); });
     }
   }
@@ -809,6 +803,7 @@ function openEntity(id) {
   stopEntityPreviews();
   if(monster.id==="braizer")void claimBraizerController(canvas.scene?.tokens.get(id)).catch(console.warn);
   if(monster.id==="carrion-witness")void claimCarrionController(canvas.scene?.tokens.get(id)).catch(console.warn);
+  if(monster.id==="the-drowned")void claimDrownedController(canvas.scene?.tokens.get(id)).catch(console.warn);
   panel.monster = monster;
   panel.selected = id;
   panel.render({ force: true });

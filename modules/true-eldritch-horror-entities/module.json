@@ -2,7 +2,7 @@
   "id": "true-eldritch-horror-entities",
   "title": "NEROCYDE - Eldritch Horror",
   "description": "GM-controlled supernatural entities for Foundry scenes.",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -24,5 +24,5 @@
   ],
   "url": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules",
   "manifest": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/true-eldritch-horror-entities.json",
-  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/download/v0.1.11/true-eldritch-horror-entities.zip"
+  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/download/v0.1.13/true-eldritch-horror-entities.zip"
 }

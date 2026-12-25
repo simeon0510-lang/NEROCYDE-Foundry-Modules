@@ -92,6 +92,12 @@ globalThis.Audio=class{constructor(src){this.src=src;sound=this;}addEventListene
 const element={querySelector(q){return fields[q.match(/name="([^"]+)"/)?.[1]]??null;}};
 assert(mob.previewCarrionCue(element));assert.equal(sound.src,"custom/cry.ogg");assert.equal(sound.volume,0.44);
 fields.carrionVolume.valueAsNumber=15;mob.syncCarrionPreviewVolume(element);assert.equal(sound.volume,0.15);mob.stopCarrionPreview();assert(sound.paused);
+fields.carrionWingLanding={type:"text",value:"custom/landing.ogg"};fields.carrionWingLandingVolume={type:"range",valueAsNumber:63};
+fields.carrionWingTakeoff={type:"text",value:"custom/takeoff.ogg"};fields.carrionWingTakeoffVolume={type:"range",valueAsNumber:51};
+assert(mob.previewCarrionCue(element,"landing"));assert.equal(sound.src,"custom/landing.ogg");assert.equal(sound.volume,.63);
+fields.carrionWingLandingVolume.valueAsNumber=18;mob.syncCarrionPreviewVolume(element);assert.equal(sound.volume,.18);
+assert(mob.previewCarrionCue(element,"departing"));assert.equal(sound.src,"custom/takeoff.ogg");assert.equal(sound.volume,.51);mob.stopCarrionPreview();assert(sound.paused);
+assert(mob.CARRION_FIELDS.includes("carrionWingRadius")&&mob.CARRION_FIELDS.includes("carrionWingLandingEnabled")&&mob.CARRION_FIELDS.includes("carrionWingTakeoffEnabled"));
 assert(mob.CARRION_FIELDS.includes("carrionPresence")&&mob.CARRION_FIELDS.includes("carrionAggro")&&mob.CARRION_FIELDS.includes("carrionScreechEnabled"));
 console.log("PASS: GM preview, live volume and stop");
 

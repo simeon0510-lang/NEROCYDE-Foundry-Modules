@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.13
+
+### Eldritch Horror 0.5.0
+
+- Added The Drowned, an actorless creature usable with arbitrary Foundry v14 game systems. A bubbling patch reveals an empty hand in Presence; an eyeball grip emerges under Aggro, tracking the nearest eligible token with a soft directional glow.
+- Added independent cyan Sound, amber Presence and red Aggro settings. The ambient bubbling sound attenuates from its outer radius and stops immediately on Presence entry. The separate gaze sound fades with the eye pose; both have independent mute, custom sound, volume and GM preview controls.
+- Added persistent movement-only stun on red-zone entry, including a daze icon, contact-boundary movement stop, multiple simultaneous targets, the same GM Release button as Woods Fingers, target-filter/disarm release, and rearming on exit. No automated damage, rolls or character data.
+- Added Carrion Witness landing and departure wing sounds. Each is played once per flight transition, with configurable spatial audio radius and independent sound controls. Rapid movement or filter changes cancel the prior sound without replaying it.
+- Added Drowned assets, original/licensed audio credits and focused tests of the new movement, audio, settings, and actorless behavior. Existing shared target filter and GM-only controls apply.
+
+No other module versions changed.
+
 ## v0.1.12
 
 ### Map Motion 0.1.1

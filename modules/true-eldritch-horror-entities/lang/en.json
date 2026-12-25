@@ -90,7 +90,42 @@
         "landing": "Landing",
         "perched": "Perched",
         "departing": "Departing"
-      }
+      },
+      "WingRadius": "Flight sound radius",
+      "WingLanding": "Landing wings",
+      "WingTakeoff": "Takeoff wings",
+      "WingVolume": "Wing volume"
+    },
+    "Drowned": {
+      "Description": "A bubbling patch reveals a pale empty hand at Presence; in Aggro it raises an eyeball and follows the nearest token with a soft glow. The GM decides any consequences.",
+      "Spawn": "Place The Drowned",
+      "Presence": "Presence radius",
+      "Aggro": "Aggro radius",
+      "Armed": "React to nearby tokens",
+      "Visible": "Is visible while bubbling",
+      "Size": "Hand size (grid squares)",
+      "Rise": "Emergence duration (s)",
+      "Sink": "Sink duration (s)",
+      "Raise": "Raise/lower duration (s)",
+      "GlowEnabled": "Enable eye glow",
+      "GlowStrength": "Glow strength, %",
+      "Bubbles": "Bubbling sound",
+      "BubbleEnabled": "Enable bubbling audio",
+      "Volume": "Bubbling volume",
+      "Hint": "Cyan: bubbling audio only. Orange: empty hand. Red: eye grip, glow and stun until GM releases the token. No damage or rolls.",
+      "PickPoint": "Click Place, then select the emergence point on the map.",
+      "SoundUnavailable": "Sound unavailable. Check the file path.",
+      "Phase": {
+        "bubbling": "Bubbling",
+        "rising": "Emerging",
+        "low": "Waiting",
+        "raised": "Raised",
+        "sinking": "Sinking"
+      },
+      "SoundRadius": "Bubbling sound radius",
+      "StunEnabled": "Stun on Aggro entry",
+      "GazeSound": "Gaze sound",
+      "GazeVolume": "Gaze volume"
     }
   }
 }

@@ -61,8 +61,9 @@ export function refreshCreatureRadii() {
   }
   graphic.clear();
   const width = Math.max(1.5, 2 / (canvas.stage?.scale?.x || 1));
-  for (const { center, radius, color } of sceneRanges(canvas.scene, canvas.level?.id)) {
-    graphic.lineStyle(width, color, 0.9).beginFill(color, 0.075).drawCircle(center.x, center.y, radius).endFill();
+  for (const { center, radius, color, kind } of sceneRanges(canvas.scene, canvas.level?.id)) {
+    // Sound-only zones use an outline, not the filled gameplay radii.
+    graphic.lineStyle(width, color, 0.9).beginFill(color, kind==="sound"?0:0.075).drawCircle(center.x, center.y, radius).endFill();
   }
 }
 export function toggleCreatureRadii() {

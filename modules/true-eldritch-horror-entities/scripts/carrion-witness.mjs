@@ -1,8 +1,9 @@
-import { CARRION_ID as ID, CARRION_TITLE as TITLE, CARRION_AUDIO_VARIANTS, carrionState, carrionMatches, carrionSettings, carrionCenter, nearestCarrionTarget, carrionProgress, carrionPhaseDuration, carrionController, nextCarrionState, carrionCues, carrionSoundTargets, carrionFlightPose, headingFor, nextGaze } from "./carrion-logic.mjs";
+import { CARRION_ID as ID, CARRION_TITLE as TITLE, CARRION_AUDIO_VARIANTS, CARRION_WINGS, carrionWingCue, carrionWingTargets, carrionState, carrionMatches, carrionSettings, carrionCenter, nearestCarrionTarget, carrionProgress, carrionPhaseDuration, carrionController, nextCarrionState, carrionCues, carrionSoundTargets, carrionFlightPose, headingFor, nextGaze } from "./carrion-logic.mjs";
 import { registerRangeProvider } from "./creature-ranges.mjs";
 import { withEntityOperation } from "./entity-settings.mjs";
 import { targetFilterChanged } from "./target-filter.mjs";
 import { gameListeners } from "./braizer-flight-audio.mjs";
+import { createCarrionWingManager } from "./carrion-wing-audio.mjs";
 import { createCarrionCawManager } from "./carrion-caw-audio.mjs";
 import { createCarrionClip } from "./carrion-video.mjs";
 import { volumePercent } from "./braizer-logic.mjs";
@@ -48,8 +49,8 @@ function featheredHeadMasks(geometry){
   return masks;
 }
 const instances = new Map(), pending = new Set();
-let sceneRef, texture, idleTexture, textureRequest, idleTextureRequest, timer, audioManager, preview, lastAudio = 0;
-let availability = { landing:false, departing:false, sound:[] };
+let sceneRef, texture, idleTexture, textureRequest, idleTextureRequest, timer, audioManager, wingManager, preview, previewKind, lastAudio = 0;
+let availability = { landing:false, departing:false, sound:[],wings:[],wingsReady:false };
 const now = () => game.time?.serverTime ?? Date.now();
 const isGM = () => Boolean(globalThis.game?.user?.isGM);
 const prefix = `flags.${ID}.carrionWitness`;
@@ -116,7 +117,9 @@ export function claimCarrionController(token) {
 const fields = {
   carrionPresence:"presence", carrionAggro:"aggro", carrionArmed:"armed", carrionSize:"size",
   carrionLanding:"landingSeconds", carrionTakeoff:"takeoffSeconds", carrionLeaveDelay:"leaveDelay",
-  carrionScreechEnabled:"screechEnabled", carrionScreech:"screechAudio", carrionVolume:"screechVolume"
+  carrionScreechEnabled:"screechEnabled", carrionScreech:"screechAudio", carrionVolume:"screechVolume",
+  carrionWingLandingEnabled:"wingLandingEnabled",carrionWingLanding:"wingLandingAudio",carrionWingLandingVolume:"wingLandingVolume",
+  carrionWingTakeoffEnabled:"wingTakeoffEnabled",carrionWingTakeoff:"wingTakeoffAudio",carrionWingTakeoffVolume:"wingTakeoffVolume",carrionWingRadius:"wingRadius"
 };
 export const CARRION_FIELDS = Object.keys(fields);
 export function readCarrionForm(element) {
@@ -134,23 +137,25 @@ export function writeCarrionForm(element, settings) {
   }
   const output=element?.querySelector("[data-carrion-volume]");
   if(output)output.textContent=`${settings.screechVolume}%`;
+  for(const [kind,key]of [["landing","wingLandingVolume"],["departing","wingTakeoffVolume"]]){const out=element?.querySelector(`[data-carrion-wing-volume="${kind}"]`);if(out)out.textContent=`${settings[key]}%`;}
 }
 export function carrionContext(token) {
   const state=carrionState(token);
   return {...carrionSettings(state),phaseLabel:`Eldritch.Carrion.Phase.${state?.phase??"absent"}`};
 }
 export function stopCarrionPreview() {
-  const old = preview; preview=undefined;
+  const old = preview; preview=undefined;previewKind=undefined;
   if (old) { old.pause();old.removeAttribute("src");old.load(); }
 }
-export function previewCarrionCue(element) {
+export function previewCarrionCue(element,kind="alarm") {
   if (!isGM()) return false;
   stopCarrionPreview();
-  const values = {...readCarrionForm(element),screechEnabled:true};
-  const cues=carrionCues(values,availability.sound),src=cues[Math.floor(Math.random()*cues.length)];
+  const values = {...readCarrionForm(element),screechEnabled:true,wingLandingEnabled:true,wingTakeoffEnabled:true};
+  const cues=kind==="alarm"?carrionCues(values,availability.sound):[carrionWingCue(values,kind,availability.wings)],src=cues[Math.floor(Math.random()*cues.length)];
   const fail=()=>{const status=element?.querySelector("[data-settings-status]");if(status)status.textContent=loc("SoundUnavailable");};
   if(!src){fail();return false;}
-  const sound=new Audio(src);preview=sound;sound.volume=carrionSettings(values).screechVolume/100;
+  const sound=new Audio(src);preview=sound;previewKind=kind;
+  const settings=carrionSettings(values);sound.volume=(kind==="landing"?settings.wingLandingVolume:kind==="departing"?settings.wingTakeoffVolume:settings.screechVolume)/100;
   sound.addEventListener("ended",()=>{if(preview===sound)stopCarrionPreview();},{once:true});
   sound.addEventListener("error",()=>{if(preview===sound){stopCarrionPreview();fail();}},{once:true});
   void sound.play().catch(()=>{if(preview===sound){stopCarrionPreview();fail();}});
@@ -159,7 +164,9 @@ export function previewCarrionCue(element) {
 export function syncCarrionPreviewVolume(element) {
   const volume=volumePercent(readCarrionForm(element).screechVolume,70),out=element?.querySelector("[data-carrion-volume]");
   if(out)out.textContent=`${volume}%`;
-  if(preview)preview.volume=volume/100;
+  const settings=carrionSettings(readCarrionForm(element));
+  for(const [kind,key]of [["landing","wingLandingVolume"],["departing","wingTakeoffVolume"]]){const label=element?.querySelector(`[data-carrion-wing-volume="${kind}"]`);if(label)label.textContent=`${settings[key]}%`;}
+  if(preview)preview.volume=(previewKind==="landing"?settings.wingLandingVolume:previewKind==="departing"?settings.wingTakeoffVolume:volume)/100;
 }
 
 // The selected landing point is the invisible actorless token's center. Flight
@@ -185,6 +192,7 @@ export function buildCarrionVisual(token) {
   return {container,marker,flight,perched,body,bodyMask,headGroup,head,headMask,gaze:0,clipKey:null,clip:null,disposed:false};
 }
 function stopClip(visual) {
+  if(visual.clip&&visual.flight.texture===visual.clip.texture)visual.flight.texture=texture??PIXI.Texture.EMPTY;
   visual.clip?.destroy();visual.clip=null;visual.clipKey=null;
 }
 function setClip(visual,state) {
@@ -260,10 +268,11 @@ export function drawCarrionVisual(token,visual,at=now()) {
   headGroup.rotation=visual.gaze+Math.sin(at/450)*0.055+(state.aggroActive?Math.sin(at/62)*0.035:0);
 }
 function updateAudio() {
-  if (game.audio?.locked || !game.audio?.create) { audioManager?.clear();return; }
+  if (game.audio?.locked || !game.audio?.create) { audioManager?.clear();wingManager?.clear();return; }
   audioManager??=createCarrionCawManager(src=>game.audio.create({src,context:game.audio.environment,singleton:false}));
   const tokens=[...instances.keys()].map(id=>canvas.scene?.tokens.get(id)).filter(Boolean);
-  audioManager.sync(carrionSoundTargets(tokens,gameListeners(canvas,game.user),availability.sound));
+  const listeners=gameListeners(canvas,game.user);audioManager.sync(carrionSoundTargets(tokens,listeners,availability.sound));
+  if(availability.wingsReady){wingManager??=createCarrionWingManager(src=>game.audio.create({src,context:game.audio.environment,singleton:false}));wingManager.sync(carrionWingTargets(tokens,listeners,availability.wings,now()));}
 }
 function tick() {
   for (const [id, visual] of instances) {
@@ -277,7 +286,7 @@ function clear() {
   if(timer){clearInterval(timer);timer=undefined;}
   for(const visual of instances.values())destroyVisual(visual);
   instances.clear();pending.clear();
-  canvas.app?.ticker.remove(tick);audioManager?.clear();audioManager=undefined;sceneRef=undefined;
+  canvas.app?.ticker.remove(tick);audioManager?.clear();audioManager=undefined;wingManager?.clear();wingManager=undefined;sceneRef=undefined;
 }
 function sync(token) {
   if (!globalThis.canvas?.ready||token.parent!==canvas.scene) return;
@@ -289,14 +298,14 @@ function sync(token) {
     instances.set(token.id,buildCarrionVisual(token));
   }else if(existing&&!wanted){
     destroyVisual(existing);instances.delete(token.id);
-    if(!instances.size){canvas.app?.ticker.remove(tick);audioManager?.clear();}
+    if(!instances.size){canvas.app?.ticker.remove(tick);audioManager?.clear();wingManager?.clear();}
   }
 }
 Hooks.on("canvasReady",async()=>{
   const scene=canvas.scene;
   if(sceneRef!==scene){clear();sceneRef=scene;}
   const available=async path=>fetch(path,{method:"HEAD"}).then(r=>r.ok).catch(()=>false);
-  const request=Promise.all([available(CLIPS.landing),available(CLIPS.departing),...CARRION_AUDIO_VARIANTS.map(available)]);
+  const request=Promise.all([available(CLIPS.landing),available(CLIPS.departing),...CARRION_AUDIO_VARIANTS.map(available),...Object.values(CARRION_WINGS).map(available)]);
   textureRequest??=PIXI.Assets.load(new URL(ART,document.baseURI).href).catch(error=>{console.warn(TITLE+" art",error);return null;});
   idleTextureRequest??=PIXI.Assets.load(new URL(IDLE,document.baseURI).href).catch(()=>null);
   [texture,idleTexture]=await Promise.all([textureRequest,idleTextureRequest]);
@@ -304,11 +313,11 @@ Hooks.on("canvasReady",async()=>{
   sceneTokens(scene).forEach(sync);
   clearInterval(timer);timer=setInterval(scan,100);scan();
   const [landing,departing,...soundResults]=await request;
-  if(scene===canvas.scene&&canvas.ready)availability={landing,departing,sound:CARRION_AUDIO_VARIANTS.filter((_,i)=>soundResults[i])};
+  if(scene===canvas.scene&&canvas.ready)availability={landing,departing,sound:CARRION_AUDIO_VARIANTS.filter((_,i)=>soundResults[i]),wings:Object.values(CARRION_WINGS).filter((_,i)=>soundResults[CARRION_AUDIO_VARIANTS.length+i]),wingsReady:true};
 });
 Hooks.on("canvasTearDown",()=>{stopCarrionPreview();clear();});
 for(const hook of ["createToken","deleteToken","updateToken"])Hooks.on(hook,token=>{
-  sync(token);scan();
+  sync(token);scan();if(instances.size)updateAudio();
 });
 Hooks.on("updateScene",(scene,changes)=>{
   if(scene!==canvas.scene||!targetFilterChanged(changes))return;
