@@ -47,4 +47,6 @@ const woods=await import("../modules/true-eldritch-horror-entities/scripts/woods
 const braizer=await import("../modules/true-eldritch-horror-entities/scripts/braizer.mjs");
 assert.equal((await woods.spawnAt({x:100,y:100})).actorId,null);
 assert.equal((await braizer.spawnBraizer({x:100,y:100})).actorId,null);
-console.log("PASS: foreign v14 game system, no Actor schema, both creatures spawn as actorless tokens");
+const carrion=await import("../modules/true-eldritch-horror-entities/scripts/carrion-witness.mjs");
+assert.equal((await carrion.spawnCarrion({x:100,y:100})).actorId,null);
+console.log("PASS: foreign v14 game system, no Actor schema, all three creatures spawn as actorless tokens");

@@ -1,5 +1,6 @@
 import { isTargetExcluded, targetFilterOptions, setExcludedTargets, highlightTarget, clearTargetHighlight, hasSceneTargetFilter, targetFilterChanged } from "./target-filter.mjs";
 import { BRAIZER, braizerMatches, braizerContext, spawnBraizer, applyBraizerSettings, resetBraizer, readBraizerForm, writeBraizerForm, BRAIZER_FIELDS, previewBraizerCue, stopBraizerPreview, syncBraizerPreviewVolume, claimBraizerController, braizerDiagnostic, isBraizerStunned, isBraizerStopping } from "./braizer.mjs";
+import { CARRION, carrionMatches, carrionContext, spawnCarrion, applyCarrionSettings, readCarrionForm, writeCarrionForm, CARRION_FIELDS, previewCarrionCue, stopCarrionPreview, syncCarrionPreviewVolume, claimCarrionController } from "./carrion-witness.mjs";
 import { makeUnifiedFinger, continuousSpine, continuousSilhouette } from "./finger-mesh.mjs";
 import { withEntityOperation, waitForEntity, SETTING_FIELDS, readSettingsForm, writeSettingsForm, writeEntityFields } from "./entity-settings.mjs";
 import { waitingVector, fingerBend } from "./finger-pose.mjs";
@@ -366,7 +367,7 @@ function eligibleWithinReach(token, target, reach) {
 }
 
 function isTarget(token, doc) {
-  return doc && doc !== token && !stateOf(doc) && !braizerMatches(doc) && !doc.hidden && !isTargetExcluded(token,doc) && doc.level === token.level;
+  return doc && doc !== token && !stateOf(doc) && !braizerMatches(doc) && !carrionMatches(doc) && !doc.hidden && !isTargetExcluded(token,doc) && doc.level === token.level;
 }
 
 function distanceBetween(origin, point) {
@@ -633,7 +634,13 @@ const WOODS_FINGERS = {
   template: `modules/${ID}/templates/woods-fingers.hbs`,
   matches: token => Boolean(stateOf(token))
 };
-const monsters = [WOODS_FINGERS, BRAIZER];
+const monsters = [WOODS_FINGERS, BRAIZER, CARRION];
+const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); };
+function writeSelectedForm(element, token) {
+  if (braizerMatches(token)) writeBraizerForm(element, braizerContext(token));
+  else if (carrionMatches(token)) writeCarrionForm(element, carrionContext(token));
+  else writeSettingsForm(element, settingsOf(stateOf(token)));
+}
 const creatureFor = token => monsters.find(monster => monster.matches(token));
 
 class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -642,22 +649,24 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       selectMonster: function (_event, target) {
         clearTargetHighlight();
-        stopBraizerPreview();
+        stopEntityPreviews();
         this.monster = monsters.find(monster => monster.id === target.dataset.monster);
         return this.render();
       },
       browse: function () {
         clearTargetHighlight();
-        stopBraizerPreview();
+        stopEntityPreviews();
         pointPicker?.abort();
         this.monster = null;
         return this.render();
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
       saveReach: function () { return this.saveFormSettings(); },
-      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
+      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
       previewBraizer: function (_event,target) { if(this.monster?.id==="braizer"&&game.user.isGM) return previewBraizerCue(this.element,target.dataset.cue); },
       stopBraizerPreview: function () { stopBraizerPreview(); },
+      previewCarrion: function () { if(this.monster?.id==="carrion-witness"&&game.user.isGM) return previewCarrionCue(this.element); },
+      stopCarrionPreview: function () { stopCarrionPreview(); },
       braizerDiagnostic: async function () {
         const token=canvas.scene?.tokens.get(this.element.querySelector("[name=entity]")?.value);
         if(!braizerMatches(token)||!game.user.isGM)return;
@@ -690,7 +699,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       monster: this.monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
-      ...(this.monster?.id === "braizer" ? braizerContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
+      ...(this.monster?.id === "braizer" ? braizerContext(selected) : this.monster?.id === "carrion-witness" ? carrionContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
       units: canvas.scene?.grid.units
     };
   }
@@ -701,15 +710,16 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     if (status) status.textContent = localize(key);
   }
   async saveFormSettings(token = canvas.scene?.tokens.get(this.element?.querySelector("[name=entity]")?.value)) {
-    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token))) return false;
+    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token) && !carrionMatches(token))) return false;
     const revision = ++this.settingsRevision;
     const braizer = braizerMatches(token);
-    const values = braizer ? readBraizerForm(this.element) : readSettingsForm(this.element);
+    const carrion = carrionMatches(token);
+    const values = braizer ? readBraizerForm(this.element) : carrion ? readCarrionForm(this.element) : readSettingsForm(this.element);
     this.setSaveStatus("SavingSettings");
     try {
-      const saved = braizer ? await applyBraizerSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
+      const saved = braizer ? await applyBraizerSettings(token, values) : carrion ? await applyCarrionSettings(token, values) : await applyReach(token, values.reach, values.innerReach, values.waitOutside, values.visibleWhileWaiting);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token.id) {
-        if (braizer) writeBraizerForm(this.element, braizerContext(token)); else writeSettingsForm(this.element, settingsOf(stateOf(token)));
+        writeSelectedForm(this.element, token);
         this.setSaveStatus(saved ? "SettingsSaved" : "SettingsFailed");
       }
       return saved;
@@ -751,14 +761,14 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     wrapper?.addEventListener("toggle",()=>{if(wrapper.open)this.renderTargetFilter(canvas.scene);else clearTargetHighlight();});
     this.renderTargetFilter(canvas.scene);
     this.element.querySelector("[name=entity]")?.addEventListener("change", async event => {
-      stopBraizerPreview();
+      stopEntityPreviews();
       this.selected = event.currentTarget.value;
       const revision = ++this.settingsRevision;
       const token = canvas.scene?.tokens.get(this.selected);
-      if (braizerMatches(token)) writeBraizerForm(this.element, braizerContext(token)); else writeSettingsForm(this.element, settingsOf(stateOf(token)));
+      writeSelectedForm(this.element, token);
       await waitForEntity(token);
       if (revision === this.settingsRevision && this.element?.querySelector("[name=entity]")?.value === token?.id) {
-        if (braizerMatches(token)) writeBraizerForm(this.element, braizerContext(token)); else writeSettingsForm(this.element, settingsOf(stateOf(token)));
+        writeSelectedForm(this.element, token);
         this.setSaveStatus("SettingsSaved");
       }
     });
@@ -767,14 +777,15 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         this.element.querySelector(`[name="${field}"]`)?.addEventListener("input",()=>syncBraizerPreviewVolume(this.element,kind));
       }
     }
-    for (const field of [...SETTING_FIELDS, ...BRAIZER_FIELDS]) {
+    if(this.monster?.id==="carrion-witness") this.element.querySelector("[name=carrionVolume]")?.addEventListener("input",()=>syncCarrionPreviewVolume(this.element));
+    for (const field of [...SETTING_FIELDS, ...BRAIZER_FIELDS, ...CARRION_FIELDS]) {
       this.element.querySelector(`[name="${field}"]`)?.addEventListener("change", () => { void this.saveFormSettings(); });
     }
   }
 
   async _onClose(options) {
     clearTargetHighlight();
-    stopBraizerPreview();
+    stopEntityPreviews();
     pointPicker?.abort();
     ++this.settingsRevision;
     this.monster = null;
@@ -795,8 +806,9 @@ function openEntity(id) {
   pointPicker?.abort();
   panel ??= new MonsterLibrary();
   ++panel.settingsRevision;
-  stopBraizerPreview();
+  stopEntityPreviews();
   if(monster.id==="braizer")void claimBraizerController(canvas.scene?.tokens.get(id)).catch(console.warn);
+  if(monster.id==="carrion-witness")void claimCarrionController(canvas.scene?.tokens.get(id)).catch(console.warn);
   panel.monster = monster;
   panel.selected = id;
   panel.render({ force: true });

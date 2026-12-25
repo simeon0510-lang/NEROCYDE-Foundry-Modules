@@ -2,7 +2,7 @@ import { isTargetExcluded } from "./target-filter.mjs";
 import { radiusInPixels, tokenCenter, insideCircle } from "./creature-ranges.mjs";
 const ID="true-eldritch-horror-entities";
 export const braizerState = token => token?.flags?.[ID]?.braizer;
-export const isHorror = token => Boolean(token?.flags?.[ID]?.woodsFingers || braizerState(token));
+export const isHorror = token => Boolean(token?.flags?.[ID]?.woodsFingers || braizerState(token) || token?.flags?.[ID]?.carrionWitness);
 const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v)) && Number(v)>0 ? Math.max(min,Math.min(max,Number(v))) : fallback;
 export function soundPath(value) {
   const path=String(value??"").trim().replaceAll("\\","/");

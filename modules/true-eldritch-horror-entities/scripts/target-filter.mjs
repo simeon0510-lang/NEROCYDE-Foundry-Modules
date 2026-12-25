@@ -2,7 +2,7 @@ import { withEntityOperation } from "./entity-settings.mjs";
 import { tokenCenter } from "./creature-ranges.mjs";
 const ID="true-eldritch-horror-entities";
 const flags=token=>token?.flags?.[ID]??{};
-const isCreature=token=>Boolean(flags(token).braizer||flags(token).woodsFingers);
+const isCreature=token=>Boolean(flags(token).braizer||flags(token).woodsFingers||flags(token).carrionWitness);
 const sceneOf=value=>value?.tokens?.contents?value:value?.parent;
 const stringIds=value=>Array.isArray(value)?value.filter(id=>typeof id==="string"):[];
 export function hasSceneTargetFilter(scene){return Array.isArray(flags(scene).excludedTargets);}

@@ -68,6 +68,29 @@
       "FlightVolume": "Flight volume",
       "EnableFlight": "Enable flight sound",
       "SoundRadius": "Sound radius"
+    },
+    "Carrion": {
+      "Description": "A cursed crow lands at its chosen perch, watches the nearest eligible token and sounds an alarm on approach. The GM decides what follows.",
+      "Spawn": "Place Carrion Witness",
+      "Presence": "Presence radius",
+      "Aggro": "Aggro radius",
+      "Armed": "React to nearby tokens",
+      "Size": "Sprite size (grid squares)",
+      "Landing": "Landing duration (s)",
+      "Takeoff": "Takeoff duration (s)",
+      "LeaveDelay": "Leave delay (s)",
+      "Screech": "Alarm sound",
+      "EnableSound": "Enable alarm sound",
+      "Volume": "Alarm volume",
+      "Hint": "Orange: approach and watch. Red: alarm only. No attacks, summons or automated consequences.",
+      "PickPerch": "Click Place, then choose the bird's perch on the map.",
+      "SoundUnavailable": "Sound unavailable. Check the file path.",
+      "Phase": {
+        "absent": "Absent",
+        "landing": "Landing",
+        "perched": "Perched",
+        "departing": "Departing"
+      }
     }
   }
 }
