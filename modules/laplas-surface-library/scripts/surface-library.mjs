@@ -32,10 +32,10 @@ class SurfaceLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!game.user.isGM) return;
     const integrated = integratedAPI();
     if (integrated) { if (await integrated.editSurface(id)) this.render(); return; }
-    const surface = customSurfaces().find(entry => entry.id === id);
+    const surface = customSurfaces().find(entry => entry?.id === id);
     const content = await foundry.applications.handlebars.renderTemplate(`${ROOT}/templates/surface-editor.hbs`, {
       name: surface?.name,
-      paths: surface?.paths.join("\n")
+      paths: surface?.paths?.join?.("\n")
     });
     const { DialogV2 } = foundry.applications.api;
     const data = await DialogV2.input({
@@ -66,7 +66,7 @@ class SurfaceLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const surfaces = customSurfaces().slice();
-    const index = surfaces.findIndex(entry => entry.id === id);
+    const index = surfaces.findIndex(entry => entry?.id === id);
     const entry = { id: id || `custom-${foundry.utils.randomID()}`, name, paths };
     if (index >= 0) surfaces[index] = entry;
     else surfaces.push(entry);

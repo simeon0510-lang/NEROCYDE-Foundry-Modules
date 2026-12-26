@@ -64,3 +64,6 @@
 .nero-motion-chrome > .window-content :is(.hint,.notes) { color:var(--nero-motion-chrome-muted)!important; }
 
 .nero-motion-chrome.application.minimized > .window-header > button.header-control[data-action=toggleControls]:not(.hidden):not([hidden]) {display:inline-flex!important}
+
+.nero-motion-chrome.application:not(.minimized){max-height:calc(100vh - 40px);max-width:calc(100vw - 20px)}
+.nero-motion-chrome.application:not(.minimized)>.window-content{min-height:0;overflow:auto;max-height:min(65vh,500px);overscroll-behavior:contain}

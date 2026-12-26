@@ -173,7 +173,7 @@
 #eldritch-monster-library .eldritch-active-row button:last-child:not(:nth-child(2)){flex:0 0 25px;text-align:center;}
 
 /* Dossiers: the window and command bar stay still; only the grouped settings area scrolls. */
-#eldritch-monster-library:has(.eldritch-entry-mode) .window-content{
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing):has(.eldritch-entry-mode) .window-content{
   display:flex;flex-direction:column;min-height:0;overflow:hidden;
 }
 #eldritch-monster-library .eldritch-entry-mode{
@@ -276,7 +276,7 @@
   #eldritch-monster-library .eldritch-settings-grid{grid-template-columns:minmax(0,1fr);}
 }
 @media (max-height:510px){
-  #eldritch-monster-library:has(.eldritch-entry-mode) .window-content{overflow:auto;}
+  #eldritch-monster-library:not(.minimized,.minimizing,.maximizing):has(.eldritch-entry-mode) .window-content{overflow:auto;}
   #eldritch-monster-library .eldritch-settings-scroll{min-height:150px;}
 }
 
@@ -284,17 +284,17 @@
 #eldritch-monster-library .eldritch-settings-group{min-width:0;max-width:100%;}
 
 /* Native controls float over the compendium artwork; title remains accessible and draggable. */
-#eldritch-monster-library:not(.minimized){border:0;background:transparent;box-shadow:none}
-#eldritch-monster-library:not(.minimized) .window-content{border:0;box-shadow:0 10px 24px #0009;max-height:calc(100vh - 26px)}
-#eldritch-monster-library:not(.minimized) .window-header{position:absolute;top:15px;left:20px;right:20px;height:29px;display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:0 6px;flex:none;z-index:5;overflow:visible;background:transparent;border:0;box-shadow:none;color:#ead3a0}
-#eldritch-monster-library:not(.minimized) .window-header .window-title{opacity:0;flex:1}
-#eldritch-monster-library:not(.minimized) .window-header .window-icon{display:none}
-#eldritch-monster-library:not(.minimized) .window-header button.header-control{background:transparent;--button-background-color:transparent;--button-text-color:#ead3a0;color:#ead3a0;border:0;box-shadow:none;text-shadow:0 1px 3px #100905}
-#eldritch-monster-library:not(.minimized) .window-header button.header-control:hover{background:#21150e77;color:#fff4d7;border:0;box-shadow:none}
-#eldritch-monster-library:not(.minimized) .window-header button.header-control:focus-visible{outline:2px solid #e8c68a}
-#eldritch-monster-library:not(.minimized) .window-header button.header-control[data-action="toggleControls"]::before{content:"\22ee";font:700 23px/1 Georgia,serif;color:#e8c68a}
-#eldritch-monster-library:not(.minimized) .window-header button.header-control[data-action="close"]::before{content:"\00d7";font:700 23px/1 Georgia,serif;color:#e8c68a}
-#eldritch-monster-library:not(.minimized) .window-header button.header-control[data-action="toggleControls"] i,#eldritch-monster-library:not(.minimized) .window-header button.header-control[data-action="close"] i{display:none}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing){border:0;background:transparent;box-shadow:none}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-content{border:0;box-shadow:0 10px 24px #0009;max-height:calc(100vh - 26px)}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header{position:absolute;top:15px;left:20px;right:20px;height:29px;display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:0 6px;flex:none;z-index:5;overflow:visible;background:transparent;border:0;box-shadow:none;color:#ead3a0}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header .window-title{opacity:0;flex:1}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header .window-icon{display:none}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header button.header-control{background:transparent;--button-background-color:transparent;--button-text-color:#ead3a0;color:#ead3a0;border:0;box-shadow:none;text-shadow:0 1px 3px #100905}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header button.header-control:hover{background:#21150e77;color:#fff4d7;border:0;box-shadow:none}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header button.header-control:focus-visible{outline:2px solid #e8c68a}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header button.header-control[data-action="toggleControls"]::before{content:"\22ee";font:700 23px/1 Georgia,serif;color:#e8c68a}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header button.header-control[data-action="close"]::before{content:"\00d7";font:700 23px/1 Georgia,serif;color:#e8c68a}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header button.header-control[data-action="toggleControls"] i,#eldritch-monster-library:not(.minimized,.minimizing,.maximizing) .window-header button.header-control[data-action="close"] i{display:none}
 #eldritch-monster-library .eldritch-entry-mode .eldritch-compendium-header{padding-right:79px}
 #eldritch-monster-library .eldritch-index-mode .eldritch-compendium-header{padding-left:70px;padding-right:70px}
 @container(max-width:485px){#eldritch-monster-library .eldritch-index-mode .eldritch-compendium-header{padding-left:8px;padding-right:62px}#eldritch-monster-library .eldritch-entry-mode .eldritch-compendium-subtitle{display:none}}
@@ -309,4 +309,8 @@
 #eldritch-monster-library .eldritch-settings-frame input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:4px;background:#785b43;border:0}
 #eldritch-monster-library .eldritch-settings-frame input[type=range]::-webkit-slider-thumb{appearance:none!important;-webkit-appearance:none!important;width:12px;height:12px;border:1px solid #f4d8ac;border-radius:50%;background:#c59f70;box-shadow:0 0 4px #b58b5e;margin-top:-4px}
 /* A CSS minimum also prevents transient auto-height collapse while a dossier is rendering. */
-#eldritch-monster-library:not(.minimized):has(.eldritch-entry-mode){min-height:min(720px,calc(100vh - 48px));max-height:calc(100vh - 28px)}
+#eldritch-monster-library:not(.minimized,.minimizing,.maximizing):has(.eldritch-entry-mode){min-height:min(720px,calc(100vh - 48px));max-height:calc(100vh - 28px)}
+/* Native menu must remain reachable after minimizing to expose Restore Window. */
+#eldritch-monster-library.minimized .header-control[data-action=toggleControls]{display:inline-flex!important;}
+
+#eldritch-monster-library:is(.minimized,.minimizing,.maximizing) .window-content{display:none!important;}

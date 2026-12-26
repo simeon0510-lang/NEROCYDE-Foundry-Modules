@@ -1,12 +1,12 @@
 <form class="standard-form nero-audio-layout" autocomplete="off">
-  <header class="audio-layout-heading"><img src="modules/laplas-module-2/assets/control-panel-seal.webp" alt=""><div><h2>{{localize "LAPLAS.Audio.Title"}}</h2><p>{{sceneName}}</p></div></header>
+  <header class="audio-layout-heading"><img src="modules/laplas-module-2/assets/control-panel-seal.webp" alt=""><div><h2>{{localize "LAPLAS.Audio.Resonator"}}</h2><p>{{localize "LAPLAS.Audio.Title"}} &#183; {{sceneName}}</p></div></header>
   <div class="audio-workspace">
     <nav class="audio-sidebar" aria-label="{{localize 'LAPLAS.Audio.Sections'}}">
       <h3>{{localize "LAPLAS.Audio.SceneGroup"}}</h3>
       <button type="button" class="audio-nav" data-audio-page="ambience"><i class="fa-solid fa-cloud-rain"></i> {{localize "LAPLAS.Audio.Ambience"}}</button>
       <button type="button" class="audio-nav" data-audio-page="footsteps"><i class="fa-solid fa-shoe-prints"></i> {{localize "LAPLAS.Audio.Footsteps"}}</button>
       <h3>{{localize "LAPLAS.Audio.RegionGroup"}}</h3>
-      <button type="button" class="audio-nav" data-audio-page="regions"><i class="fa-solid fa-layer-group"></i> {{localize "LAPLAS.Audio.Regions"}} <span class="audio-count">{{regions.length}}</span></button>
+      <button type="button" class="audio-nav" data-audio-page="regions"><i class="fa-solid fa-layer-group"></i> {{localize "LAPLAS.Audio.NavRegions"}} <span class="audio-count">{{regions.length}}</span></button>
       <h3>{{localize "LAPLAS.Audio.CollectionGroup"}}</h3>
       <button type="button" class="audio-nav" data-audio-library><i class="fa-solid fa-book"></i> {{localize "LAPLAS.Audio.Library"}}</button>
     </nav>
@@ -69,7 +69,7 @@
     <output data-audio-current aria-live="polite"></output>
   </div>
   <footer class="audio-actions">
-    <button type="submit">{{localize "LAPLAS.Audio.Save"}}</button>
+    <button type="submit" {{#unless hasScene}}disabled{{/unless}}>{{localize "LAPLAS.Audio.Save"}}</button>
     <button type="button" data-audio-stop>{{localize "LAPLAS.Audio.Stop"}}</button>
   </footer>
 </form>

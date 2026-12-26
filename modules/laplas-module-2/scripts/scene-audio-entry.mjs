@@ -4,7 +4,7 @@ import { ID } from "./shared.mjs";
 import { openSurfaceLibrary, editSurface } from "./surface-library.mjs";
 import { LIBRARY_SETTING, customSurfaces, migrateSurfaceLibrary } from "./surface-data.mjs";
 function open() {
-  const scene = canvas.scene ?? game.scenes.active;
+  const scene = canvas.scene ?? game.scenes.viewed ?? game.scenes.active;
   if (!game.user.isGM || !scene) return false;
   openSceneAudio(scene);
   return true;

@@ -16,3 +16,18 @@ const future=Array.from({length:36},(_,i)=>({id:"future"+i,category:i%2?"NERO.We
 assert.equal(panel.constructor.defaultOptions.height,600);assert.equal(panel.constructor.defaultOptions.resizable,false);
 await panel._updateObject(null,{...ctx.sky,shade:77,moonColor:"#fac123",moonDuration:42,direction:32});assert.equal(scene.flags[id].sky.shade,77);assert.equal(scene.flags[id].sky.moonColor,"#fac123");assert.equal(scene.flags[id].sky.moonDuration,42);assert.equal(scene.flags[id].sky.direction,32);
 console.log("PASS: actual weather panel, all 15 existing fields preserved, grouped primary/secondary settings, arbitrary effect categories, fixed window, save to viewed scene.");
+
+// Search switches off a hidden active effect; no matches hide details without discarding fields.
+const {attachSkyCatalog}=await import("../modules/laplas-module-1/scripts/immersive-weather.mjs");
+let activated="clouds";
+function entry(id,label){return {dataset:{navEffect:id},textContent:label,hidden:false,handlers:{},classList:{contains:k=>k==="active"&&activated===id},querySelector(){return null},closest(){return null},addEventListener(e,fn){this.handlers[e]=fn;},click(){activated=id;this.handlers.click?.();}};}
+const nodes=[entry("clouds","Clouds"),entry("moon","Moonlight")];
+const search={value:"",handlers:{},addEventListener(e,f){this.handlers[e]=f;}},filter={...search,handlers:{}},detail={hidden:false},empty={hidden:true};
+const checks=nodes.map(n=>({dataset:{effectEnabled:n.dataset.navEffect},checked:true,addEventListener(){}}));
+const form={querySelector:s=>({"[data-sky-search]":search,"[data-sky-filter]":filter,"[data-sky-empty]":empty,".sky-effects":detail}[s]),querySelectorAll:s=>s==="[data-nav-effect]"?nodes:s==="[data-effect-enabled]"?checks:[]};
+attachSkyCatalog(form);search.value="moonlight";search.handlers.input();assert.equal(activated,"moon");assert.equal(nodes[0].hidden,true);
+search.value="unmatched";search.handlers.input();assert.equal(detail.hidden,true);assert.equal(empty.hidden,false);
+search.value="cloud";search.handlers.input();assert.equal(detail.hidden,false);assert.equal(activated,"clouds");assert.equal(empty.hidden,true);
+canvas.scene=null;game.scenes.active=null;
+const emptyPanel=new (menus.get(id))();assert.equal(emptyPanel.getData().hasScene,false);await emptyPanel._updateObject(null,{enabled:true});
+console.log("PASS: filtered-out weather detail cannot remain selected, no-results hides detail, and absent viewed scene is safe.");

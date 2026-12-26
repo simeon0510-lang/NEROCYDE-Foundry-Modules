@@ -1,8 +1,9 @@
 export const ID = "true-eldritch-horror-entities";
 export const PLAYMATE_FLAG = "playmateEncounter";
-const clamp=(n,min,max,fallback)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Number(n))):fallback;
+const clamp=(n,min,max,fallback)=>n!==null&&n!==undefined&&!(typeof n==="string"&&!n.trim())&&Number.isFinite(Number(n))?Math.max(min,Math.min(max,Number(n))):fallback;
 export const defaults=Object.freeze({delay:7,spin:8,roll:3,reveal:4,fade:1.5,radius:1.55,volume:.75,darkness:true,laugh:true,cry:true,laughPath:"",cryPath:"",heartbeatEnabled:true,heartbeatVolume:.38,heartFastBpm:124,heartSlowBpm:64});
 export function normalizeSettings(v={}) {
+ if(!v||typeof v!=="object")v={};
  return {delay:clamp(v.delay,0,60,defaults.delay),spin:clamp(v.spin,.25,60,defaults.spin),roll:clamp(v.roll,.25,60,defaults.roll),reveal:clamp(v.reveal,1,30,defaults.reveal),fade:clamp(v.fade,.1,30,defaults.fade),radius:clamp(v.radius,.75,5,defaults.radius),volume:clamp(v.volume,0,1,defaults.volume),darkness:v.darkness!==false,laugh:v.laugh!==false,cry:v.cry!==false,laughPath:String(v.laughPath??""),cryPath:String(v.cryPath??""),heartbeatEnabled:v.heartbeatEnabled!==false,heartbeatVolume:clamp(v.heartbeatVolume,0,1,defaults.heartbeatVolume),heartFastBpm:clamp(v.heartFastBpm,80,150,defaults.heartFastBpm),heartSlowBpm:clamp(v.heartSlowBpm,40,90,defaults.heartSlowBpm)};
 }
 export function flagHolder(token){return token?.actorLink&&token.actor?token.actor:token;}

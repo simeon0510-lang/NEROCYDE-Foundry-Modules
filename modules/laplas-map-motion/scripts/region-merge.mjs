@@ -1,4 +1,5 @@
 import { ROOT } from "./shared.mjs";
+import { windowMenuActions, windowMenuControls } from "./window-controls.mjs";
 
 const LABEL = "NEROMotion.RegionMerge";
 let merging = false;
@@ -43,7 +44,9 @@ async function mergeRegions(entry) {
       }))
     });
     const choice = await foundry.applications.api.DialogV2.input({
-      window: { title: game.i18n.localize(`${LABEL}.Title`) },
+      window: { title: game.i18n.localize(`${LABEL}.Title`), controls:windowMenuControls(false) },
+      classes:["dialog","nero-motion-chrome"],
+      actions:{centerWindow:windowMenuActions.centerWindow},
       content,
       ok: { label: game.i18n.localize(`${LABEL}.Action`) },
       buttons: [{ action: "cancel", label: "COMMON.Cancel", type: "button", callback: () => null }]

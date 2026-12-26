@@ -2,7 +2,7 @@
   "id": "laplas-surface-library",
   "title": "NEROCYDE - Surface Library",
   "description": "Independent library of named surface sound sets for scene audio.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -24,5 +24,5 @@
   ],
   "url": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules",
   "manifest": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-surface-library.json",
-  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-surface-library.zip"
+  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/download/v0.1.17/laplas-surface-library.zip"
 }

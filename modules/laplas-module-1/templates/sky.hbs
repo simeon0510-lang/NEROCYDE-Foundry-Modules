@@ -62,6 +62,6 @@
     </div>
   </div>
   <footer class="sky-atlas-footer">
-    <button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{localize "NERO.Weather.Save"}}</button>
+    <button type="submit" {{#unless hasScene}}disabled{{/unless}}><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{localize "NERO.Weather.Save"}}</button>
   </footer>
 </form>

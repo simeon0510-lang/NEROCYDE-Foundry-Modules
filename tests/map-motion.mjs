@@ -96,3 +96,9 @@ for(const fn of hooks.get("updateRegion"))fn(visibleRegion,{});
 assert(!parent.children.includes(layer));
 for(const fn of hooks.get("canvasTearDown"))fn();
 console.log("PASS: mist is rendered for players, stays below native fog of war, excludes other levels and is removed when disabled.");
+
+// Invalid imported legacy numeric strings must never propagate NaN/Infinity into GLSL uniforms.
+const malformed={flags:{[shared.ID]:{haze:{enabled:true,density:"garbage",speed:"Infinity",direction:"bad",softness:"bad"},motion:{type:"water",direction:"Infinity"}}}};
+const safe=haze.hazeSettings(malformed);assert.deepEqual([safe.density,safe.speed,safe.direction,safe.softness],[32,26,145,50]);
+assert.equal(motion.readMotion(malformed).direction,145);
+console.log("PASS: malformed legacy numeric flags fall back to finite visual settings.");

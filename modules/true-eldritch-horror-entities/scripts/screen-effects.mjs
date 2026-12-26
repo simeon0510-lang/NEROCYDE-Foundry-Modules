@@ -8,6 +8,7 @@ import { contactSettings,woodsImpactAt,woodsImpactOccurred } from "./contact-zon
 import { withinCreatureReach,tokenCenter } from "./creature-ranges.mjs";
 const ID="true-eldritch-horror-entities",KINDS=["burrower","drowned","woodsFingers","braizer","carrionWitness"];
 const tokenFlags=source=>source?.flags?.[ID]??{};
+const flagList=(source,key)=>Array.isArray(tokenFlags(source)[key])?tokenFlags(source)[key]:[];
 export const screenEffectEnabled=state=>state?.screenEffects!==false;
 function ownedBy(doc,user){
   if(!doc||!user||user.isGM||doc.hidden||doc.actorId===null||isHorror(doc))return false;
@@ -83,15 +84,16 @@ function eventKey(kind,{target,source,key}){if(key)return key;
   if(kind==="carrionWitness")stamp=state.aggroAt;
   return kind+":"+source.id+":"+String(stamp??0);
 }
-function suppressed(entry,kind){return (tokenFlags(entry.target).screenFxCleared??[]).includes(eventKey(kind,entry));}
+function suppressed(entry,kind){return flagList(entry.target,"screenFxCleared").includes(eventKey(kind,entry));}
 const RESIDUAL_KINDS=new Set(["drowned","carrionWitness"]);
 function validResidual(cv,target,record){
+  if(!record||typeof record.key!=="string"||typeof record.sourceId!=="string"||!RESIDUAL_KINDS.has(record.kind))return null;
   const source=cv.scene.tokens?.contents?.find(t=>t.id===record.sourceId);if(!source||source.hidden||source.level!==target.level||isTargetExcluded(source,target))return null;
   const state=tokenFlags(source)[record.kind];
   return state&&state.armed!==false&&screenEffectEnabled(state)&&RESIDUAL_KINDS.has(record.kind)?source:null;
 }
 export function residualLedger(cv,target,raw,at){
-  const before=tokenFlags(target).screenFxResiduals??[],oldCleared=tokenFlags(target).screenFxCleared??[],active=new Map();
+  const before=flagList(target,"screenFxResiduals"),oldCleared=flagList(target,"screenFxCleared").filter(key=>typeof key==="string"),active=new Map();
   for(const [k,entries]of raw)for(const e of entries){if(k==="braizer"||e.target.id!==target.id)continue;const key=eventKey(k,e);active.set(key,{kind:k,sourceId:e.source.id,key});}
   const cleared=oldCleared.filter(key=>active.has(key));
   const records=before.filter(record=>validResidual(cv,target,record)&&!oldCleared.includes(record.key)).map(record=>({...record,endAt:active.has(record.key)?null:record.endAt??at}));
@@ -103,8 +105,8 @@ export function residualLedger(cv,target,raw,at){
 function visibleEffects(cv,raw,at,targets){
   const result=new Map(),add=(kind,e)=>{if(!result.has(kind))result.set(kind,[]);result.get(kind).push(e);};
   for(const [k,entries]of raw)for(const e of entries)if(k==="braizer"||!suppressed(e,k))add(k,{...e,key:eventKey(k,e),strength:e.strength??1});
-  for(const target of targets)for(const record of tokenFlags(target).screenFxResiduals??[]){
-    const source=validResidual(cv,target,record);if(!source||(tokenFlags(target).screenFxCleared??[]).includes(record.key))continue;
+  for(const target of targets)for(const record of flagList(target,"screenFxResiduals")){
+    const source=validResidual(cv,target,record);if(!source||flagList(target,"screenFxCleared").includes(record.key))continue;
     if((result.get(record.kind)??[]).some(e=>e.target.id===target.id&&e.source.id===source.id))continue;
     const elapsed=record.endAt==null?0:Math.max(0,at-record.endAt);
     const strength=record.kind==="carrionWitness"?Math.max(.22,1-.78*elapsed/PANIC_FADE_MS):.76;
@@ -127,8 +129,9 @@ function clearGMButtons(){clearPicker?.abort();clearPicker=undefined;for(const b
 function renderGMButtons(cv,raw,visible,targets){
   if(!cv.interface||!globalThis.PIXI)return;
   const byTarget=new Map();for(const [k,entries]of visible)for(const e of entries){if(k==="braizer")continue;if(!byTarget.has(e.target.id))byTarget.set(e.target.id,[]);byTarget.get(e.target.id).push(e.key??eventKey(k,e));}
-  for(const [id,button]of gmButtons){if(!byTarget.has(id)){button.destroy();gmButtons.delete(id);}}
-  for(const [id,keys]of byTarget){const target=targets.find(t=>t.id===id),bounds=target?.object?.bounds;if(!bounds)continue;
+  const current=new Map(targets.map(t=>[t.id,t]));
+  for(const [id,button]of gmButtons){if(!byTarget.has(id)||!current.get(id)?.object?.bounds){button.destroy();gmButtons.delete(id);}}
+  for(const [id,keys]of byTarget){const target=current.get(id),bounds=target?.object?.bounds;if(!bounds)continue;
     let button=gmButtons.get(id);if(!button){button=buildCreatureReleaseButton(target,"Screen Effects",game.i18n?.localize?.("Eldritch.Library.ClearScreenEffect")??"Clear Screen Effect",{icon:"eye"});gmButtons.set(id,button);}
     const scale=1/(cv.stage?.scale?.x||1);button.position.set(bounds.x+bounds.width/2,bounds.y-18*scale);button.scale.set(scale);button.visible=true;button.effectKeys=keys;
   }
@@ -144,10 +147,10 @@ function renderGMButtons(cv,raw,visible,targets){
   }
   const view=cv.app?.canvas??cv.app?.view;
   if(!clearPicker&&view?.addEventListener){clearPicker=new AbortController();view.addEventListener("pointerdown",e=>{
-    if(!game.user.isGM||e.button!==0)return;const p=new PIXI.Point();cv.app.renderer.events.mapPositionToPoint(p,e.clientX,e.clientY);
+    if(!game.user.isGM||e.button!==0||cv.scene!==sceneRef||!cv.ready)return;const p=new PIXI.Point();cv.app.renderer.events.mapPositionToPoint(p,e.clientX,e.clientY);
     for(const [id,button]of gmButtons){if(!button.visible)continue;const q=button.toLocal(p);if(!button.hitArea.contains(q.x,q.y))continue;
       e.preventDefault();e.stopImmediatePropagation();const target=cv.scene.tokens.get(id);if(!target||clearBusy.has(id))return;
-      clearBusy.add(id);const keys=[...new Set([...(tokenFlags(target).screenFxCleared??[]),...button.effectKeys])];
+      clearBusy.add(id);const keys=[...new Set([...flagList(target,"screenFxCleared").filter(key=>typeof key==="string"),...button.effectKeys])];
       void target.update({["flags."+ID+".screenFxCleared"]:keys,["flags."+ID+".screenFxResiduals"]:[]}).catch(error=>console.warn("Eldritch Screen Effects clear",error)).finally(()=>{clearBusy.delete(id);refreshScreenEffects();});return;
     }
   },{capture:true,signal:clearPicker.signal});}
@@ -264,7 +267,7 @@ function syncWindows(cv,entries){
   holes.replaceChildren(...windows.map(({x,y,rx,ry})=>svg("ellipse",{cx:x,cy:y,rx,ry,fill:"url(#eldritch-hand-feather)"})));
 }
 export function refreshScreenEffects(){
-  const cv=globalThis.canvas,user=globalThis.game?.user;if(!canvasActive||!cv?.ready||!cv.scene||!user||!globalThis.document?.body){removeOverlay();return;}
+  const cv=globalThis.canvas,user=globalThis.game?.user;if(!canvasActive||!cv?.ready||!cv.scene||!user||!globalThis.document?.body){removeOverlay();if(gmButtons.size||clearPicker)clearGMButtons();return;}
   if(sceneRef!==cv.scene){sceneRef=cv.scene;stopPreviewTimer();removeOverlay();clearGMButtons();}
   const at=now(),targets=user.isGM?gmTargets(cv):heldScreenTokens(cv,user),raw=activeScreenTargets(cv,user,at,targets),active=visibleEffects(cv,raw,at,targets);
   if(user.isGM)renderGMButtons(cv,raw,active,targets);else if(gmButtons.size||clearPicker)clearGMButtons();

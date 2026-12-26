@@ -15,14 +15,15 @@ export function playmateContext(){
  if(val&&!Object.hasOwn(val,"heartbeatEnabled")&&val.delay===4)val={...val,delay:7};return {playmate:normalizeSettings(val??defaults)};
 }
 function readForm(root){
- const d=Object.fromEntries(Object.keys(defaults).map(k=>{const el=root.querySelector("[name=playmate-"+k+"]");return [k,el?.type==="checkbox"?el.checked:el?.type==="number"||el?.type==="range"?Number(el.value):el?.value];}));
+ const d=Object.fromEntries(Object.keys(defaults).map(k=>{const el=root.querySelector("[name=playmate-"+k+"]");return [k,el?.type==="checkbox"?el.checked:el?.type==="number"||el?.type==="range"?(el.value===""?undefined:Number(el.value)):el?.value];}));
  return normalizeSettings(d);
 }
 export async function savePlaymateDefaults(root){
  if(!game.user.isGM)return false;
  await game.settings.set(ID,SETTING,readForm(root));return true;
 }
-const isCurrent=t=>t?.parent===canvas.scene&&t.level===canvas.level?.id&&!isHorror(t)&&!t.hidden;
+const isViewed=t=>Boolean(t&&t.parent===globalThis.canvas?.scene&&t.parent?.tokens?.get?.(t.id)===t);
+const isCurrent=t=>isViewed(t)&&t.level===canvas.level?.id&&!isHorror(t)&&!t.hidden;
 function options(){
  const rows=[];
  for(const t of canvas.scene?.tokens?.contents??[]){
@@ -37,18 +38,19 @@ function options(){
 export async function spawnPlaymate(token,userId,settings){
  if(!game.user.isGM||!isCurrent(token))return false;
  const holder=flagHolder(token);if(!holder?.setFlag)return false;
- if(userId){const u=game.users.get(userId);if(!u||u.isGM||!token.actor?.testUserPermission?.(u,"OWNER"))return false;}
+ const authorized=()=>{if(!game.user.isGM||!isCurrent(token)||flagHolder(token)!==holder)return false;if(!userId)return true;const u=game.users.get(userId);return Boolean(u&&!u.isGM&&token.actor?.testUserPermission?.(u,"OWNER"));};
+ if(!authorized())return false;
  return withEntityOperation(holder,async()=>{
-  if(playmatePhase(readEncounter(token),now()))return false;
+  if(!authorized()||playmatePhase(readEncounter(token),now()))return false;
   const e=makeEncounter(token,userId,settings,now());
   await holder.setFlag(ID,PLAYMATE_FLAG,e);
   return true;
  });
 }
 export async function clearPlaymate(token){
- if(!game.user.isGM)return false;
+ if(!game.user.isGM||!isViewed(token))return false;
  const holder=flagHolder(token);if(!holder?.setFlag)return false;
- return withEntityOperation(holder,async()=>{const e=readEncounter(token);if(!playmatePhase(e,now())||Number.isFinite(e.clearedAt))return false;await holder.setFlag(ID,PLAYMATE_FLAG,{...e,clearedAt:now()});return true;});
+ return withEntityOperation(holder,async()=>{if(!game.user.isGM||!isViewed(token)||flagHolder(token)!==holder)return false;const e=readEncounter(token);if(!playmatePhase(e,now())||Number.isFinite(e.clearedAt))return false;await holder.setFlag(ID,PLAYMATE_FLAG,{...e,clearedAt:now()});return true;});
 }
 export function showPlaymateTargets(root){
  if(!game.user.isGM)return;
@@ -75,7 +77,7 @@ export function previewPlaymateAudio(root,kind){if(!game.user.isGM)return;stopPl
  if(kind==="heartFast"||kind==="heartSlow"){const a=new Audio(ASSET+"playmate-heartbeat.ogg");previewAudio=a;a.volume=s.heartbeatVolume;const play=()=>{a.currentTime=0;void a.play().catch(()=>{});};play();previewHeartbeatTimer=setInterval(play,60000/(kind==="heartFast"?s.heartFastBpm:s.heartSlowBpm));previewHeartbeatStop=setTimeout(stopPlaymatePreview,4300);return;}
  const a=new Audio(soundPath(kind,s));previewAudio=a;a.volume=s.volume;void a.play().catch(e=>console.warn("Playmate audio preview",e));}
 export function stopPlaymatePreview(){clearInterval(previewHeartbeatTimer);clearTimeout(previewHeartbeatStop);previewHeartbeatTimer=previewHeartbeatStop=null;if(previewAudio){previewAudio.pause();previewAudio=null;}}
-let root,veil,toy,portrait,renderKey,sceneRef,timer,cueAudio,playingId,picker,heartAudio,heartKey,lastBeat;const seen=new Set(),buttons=new Map(),busy=new Set();
+let root,veil,toy,portrait,renderKey,sceneRef,timer,cueAudio,playingId,picker,heartAudio,heartKey,lastBeat,activeEncounterSignature;const seen=new Set(),buttons=new Map(),busy=new Set();
 function stopCue(){if(cueAudio){cueAudio.pause();cueAudio=null;}playingId=null;}
 function stopHeart(){if(heartAudio){heartAudio.pause();heartAudio=null;}heartKey=null;lastBeat=null;}
 function syncHeart(encounter,phase,user){
@@ -132,7 +134,7 @@ function renderOverlay(cv,target,phase,e){
 function clearButtons(){picker?.abort();picker=null;for(const b of buttons.values())b.destroy();buttons.clear();busy.clear();}
 function gmControls(cv,targets){
  if(!game.user.isGM||!cv.interface||!globalThis.PIXI)return;
- const ids=new Set(targets.filter(t=>{const phase=playmatePhase(readEncounter(t),now());return phase&&!phase.clearing;}).map(t=>t.id));
+ const ids=new Set(targets.filter(t=>{const phase=playmatePhase(readEncounter(t),now());return t.object?.bounds&&phase&&!phase.clearing;}).map(t=>t.id));
  for(const [id,b] of buttons)if(!ids.has(id)){b.destroy();buttons.delete(id);}
  for(const t of targets){if(!ids.has(t.id)||!t.object?.bounds)continue;let b=buttons.get(t.id);
   if(!b){b=buildCreatureReleaseButton(t,"The Playmate",tr("Clear"),{icon:"eye"});buttons.set(t.id,b);}
@@ -147,17 +149,22 @@ function gmControls(cv,targets){
  },{capture:true,signal:picker.signal});}
 }
 export function refreshPlaymate(){
- const cv=globalThis.canvas,user=globalThis.game?.user;if(!cv?.ready||!cv.scene||!user||!globalThis.document?.body){removeOverlay();return;}
- if(sceneRef!==cv.scene){sceneRef=cv.scene;clearButtons();removeOverlay();}
- const targets=(cv.scene.tokens?.contents??[]).filter(t=>t.level===cv.level?.id&&!t.hidden&&!isHorror(t));
- if(user.isGM)gmControls(cv,targets);else if(buttons.size||picker)clearButtons();
+ const cv=globalThis.canvas,user=globalThis.game?.user;if(!cv?.ready||!cv.scene||!user||!globalThis.document?.body){removeOverlay();if(buttons.size||picker)clearButtons();return;}
+ if(sceneRef!==cv.scene){sceneRef=cv.scene;activeEncounterSignature=null;clearButtons();removeOverlay();}
+ const sceneTokens=cv.scene.tokens?.contents??[],targets=sceneTokens.filter(t=>t.level===cv.level?.id&&!t.hidden&&!isHorror(t));
+ if(user.isGM){
+  gmControls(cv,targets);
+  // Top encounters expire by clock alone, so the open compendium must not depend on token update hooks.
+  const time=now(),signature=JSON.stringify(sceneTokens.flatMap(t=>{const e=readEncounter(t),p=playmatePhase(e,time);return p&&!p.clearing?[[t.id,e.id]]:[];}));
+  if(signature!==activeEncounterSignature){activeEncounterSignature=signature;Hooks.callAll?.("eldritchPlaymateActiveChanged",cv.scene);}
+ }else if(buttons.size||picker)clearButtons();
  const valid=targets.filter(t=>playmatePhase(readEncounter(t),now()));
  const target=choosePlaymateTarget(valid,user,cv.tokens?.controlled??[]);
  if(!target){removeOverlay();return;}
  const e=readEncounter(target),phase=playmatePhase(e,now());if(!phase){removeOverlay();return;}
  renderOverlay(cv,target,phase,e);syncHeart(e,phase,user);if(phase.clearing)stopCue();else cueOnce(e,phase,user);
 }
-function teardown(){if(timer){clearInterval(timer);timer=null;}clearButtons();removeOverlay();sceneRef=null;}
+function teardown(){if(timer){clearInterval(timer);timer=null;}clearButtons();removeOverlay();sceneRef=null;activeEncounterSignature=null;}
 Hooks.once("init",()=>{game.settings.register?.(ID,SETTING,{scope:"world",config:false,type:Object,default:{...defaults}});});
 Hooks.on("canvasReady",()=>{teardown();refreshPlaymate();timer=setInterval(refreshPlaymate,40);});
 Hooks.on("canvasTearDown",teardown);Hooks.on("canvasInit",teardown);

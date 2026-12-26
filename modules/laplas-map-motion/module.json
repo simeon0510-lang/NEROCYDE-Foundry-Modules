@@ -2,7 +2,7 @@
   "id": "laplas-map-motion",
   "title": "NEROCYDE - Map Motion",
   "description": "Independent regional water and vegetation motion, rain ripples, haze, and region merge tools for Foundry VTT v14.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -24,5 +24,5 @@
   ],
   "url": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules",
   "manifest": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-map-motion.json",
-  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/download/v0.1.12/laplas-map-motion.zip"
+  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/download/v0.1.17/laplas-map-motion.zip"
 }

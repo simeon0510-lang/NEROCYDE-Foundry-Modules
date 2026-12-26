@@ -53,7 +53,10 @@
       "SurfaceLabel": "Surface",
       "SearchSurfaces": "Search sound sets...",
       "SoundFiles": "files",
-      "NoSurfaces": "No matching custom sound sets."
+      "NoSurfaces": "No matching custom sound sets.",
+      "Resonator": "Resonance Chamber",
+      "NavRegions": "Regions",
+      "NoScene": "No viewed scene"
     }
   }
 }

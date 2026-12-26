@@ -1,6 +1,6 @@
 import { windowMenuActions, windowMenuControls } from "./window-controls.mjs";
 import { ID, ROOT } from "./shared.mjs";
-import { customSurfaces, saveSurfaceLibrary } from "./surface-data.mjs";
+import { customSurfaces, rawSurfaceEntries, saveSurfaceLibrary } from "./surface-data.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 export function attachSurfaceCatalog(root,query="",onQuery=()=>{}) {
@@ -72,8 +72,8 @@ export async function editSurface(id) {
     ui.notifications.warn(game.i18n.localize("LAPLAS.Audio.InvalidSurface"));
     return false;
   }
-  const entries = customSurfaces().slice();
-  const index = entries.findIndex(entry => entry.id === id);
+  const entries = rawSurfaceEntries().slice();
+  const index = entries.findIndex(entry => entry?.id === id);
   const entry = { id: id || `custom-${foundry.utils.randomID()}`, name, paths };
   if (index >= 0) entries[index] = entry;
   else entries.push(entry);

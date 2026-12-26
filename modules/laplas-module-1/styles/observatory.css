@@ -85,3 +85,16 @@
 .nero-celestial-observatory .sky-window-menu{position:absolute;z-index:10;right:4px;top:100%;display:flex;flex-direction:column;min-width:145px;border:1px solid #9db8d3;background:#13243af5;padding:4px;box-shadow:0 6px 18px #000b}
 .nero-celestial-observatory .sky-window-menu button{border:0;background:transparent;color:#e0eafa;padding:7px 10px;text-align:left;font:13px Georgia,serif}
 .nero-celestial-observatory .sky-window-menu button:hover,.nero-celestial-observatory .sky-window-menu button:focus-visible{background:#425d7d;color:white}
+
+/* A minimized observatory still has a visible, actionable Restore menu. */
+.nero-celestial-observatory.window-app.minimized{background:#13243af5;box-shadow:0 6px 18px #000b;border-radius:4px}
+.nero-celestial-observatory.window-app.minimized .window-header{display:flex;color:#e0eafa}
+.nero-celestial-observatory.window-app.minimized .window-header .header-button.nero-observatory-menu{display:block!important}
+.nero-celestial-observatory.window-app.minimized .window-header .header-button{font-size:0;color:#dce7f1}
+.nero-celestial-observatory.window-app.minimized .window-header .header-button.close::before{content:"\00d7";font:600 24px/1 Georgia,serif;color:#dce7f1}
+.nero-celestial-observatory.window-app.minimized .window-header .header-button.nero-observatory-menu::before{content:"\22ee";font:700 23px/1 Georgia,serif;color:#dce7f1}
+.nero-celestial-observatory.window-app.minimized .window-header .header-button i{display:none}
+.nero-celestial-observatory .sky-effects[hidden]{display:none!important}
+.nero-sky-window-menu{position:fixed;z-index:99999;display:flex;flex-direction:column;min-width:145px;border:1px solid #9db8d3;background:#13243af5;padding:4px;box-shadow:0 6px 18px #000b}
+.nero-sky-window-menu button{border:0;background:transparent;color:#e0eafa;padding:7px 10px;text-align:left;font:13px Georgia,serif}
+.nero-sky-window-menu button:is(:hover,:focus-visible){background:#425d7d;color:white}

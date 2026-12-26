@@ -317,21 +317,23 @@ function bindReleasePicker() {
 
 function pickPoint(callback) {
   pointPicker?.abort();
+  const scene=globalThis.canvas?.scene,board=canvas.app?.canvas??canvas.app?.view;
+  if(!game.user.isGM||!canvas.ready||!scene||!board?.addEventListener)return false;
   pointPicker = new AbortController();
   const { signal } = pointPicker;
-  const board = canvas.app.view;
   panel?.setSaveStatus("ClickMap");
   const cancel = () => pointPicker.abort();
   document.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); }, { signal });
   board.addEventListener("pointerdown", event => {
     if (event.button !== 0) return;
+    if(canvas.scene!==scene||!canvas.ready){cancel();return;}
     event.preventDefault();
     event.stopImmediatePropagation();
     const screen = new PIXI.Point();
     canvas.app.renderer.events.mapPositionToPoint(screen, event.clientX, event.clientY);
     const point = canvas.stage.worldTransform.applyInverse(screen);
     cancel();
-    if (canvas.dimensions.sceneRect.contains(point.x, point.y)) callback({ x: point.x, y: point.y });
+    if (canvas.dimensions.sceneRect.contains(point.x, point.y)) void Promise.resolve().then(()=>callback({ x: point.x, y: point.y })).catch(error=>{console.warn("Eldritch Horror placement",error);panel?.setSaveStatus("SettingsFailed");});
   }, { signal, capture: true });
 }
 
@@ -656,14 +658,18 @@ function writeSelectedForm(element, token) {
 }
 const creatureFor = token => monsters.find(monster => monster.matches(token));
 export function compendiumSceneEntities(scene=globalThis.canvas?.scene){
- const rows=[];
+ const rows=[],encounters=new Map(),time=globalThis.game?.time?.serverTime??Date.now();
  for(const token of scene?.tokens?.contents??[]){
   const creature=creatureFor(token);
   if(creature){rows.push({id:token.id,name:String(token.name??creature.name),kind:creature.id,art:creature.cardArt,playmate:false});continue;}
-  const encounter=readEncounter(token),phase=playmatePhase(encounter,globalThis.game?.time?.serverTime??Date.now());
-  if(phase&&!phase.clearing)rows.push({id:token.id,name:"The Playmate: "+String(token.name??token.id),kind:PLAYMATE.id,art:"modules/"+ID+"/assets/playmate-girl.png",playmate:true});
+  const encounter=readEncounter(token),phase=playmatePhase(encounter,time);
+  // One linked Actor can have several Token documents; list its one encounter once.
+  if(phase&&!phase.clearing){
+    const key=encounter.id??token.id,prior=encounters.get(key);
+    if(!prior||encounter.tokenId===token.id)encounters.set(key,{id:token.id,name:"The Playmate: "+String(token.name??token.id),kind:PLAYMATE.id,art:"modules/"+ID+"/assets/playmate-girl.png",playmate:true});
+  }
  }
- return rows.sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+ return [...rows,...encounters.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
 }
 
 
@@ -690,7 +696,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       nextPage: function () { return this.turnCompendiumPage(1); },
       saveReach: function () { return this.saveFormSettings(); },
       previewScreen: function () { const map={"woods-fingers":"woodsFingers","braizer":"braizer","the-drowned":"drowned","the-burrower":"burrower","carrion-witness":"carrionWitness"};if(game.user.isGM)return previewScreenEffect(map[this.monster?.id]); },
-      spawn: function () { if(this.monster?.id===PLAYMATE.id)return showPlaymateTargets(this.element); const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : this.monster?.id === "the-drowned" ? spawnDrowned : this.monster?.id === "the-burrower" ? spawnBurrower : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
+      spawn: function () { if(this.monster?.id===PLAYMATE.id)return showPlaymateTargets(this.element); const scene=canvas.scene,monster=this.monster;const spawn = monster?.id === "braizer" ? spawnBraizer : monster?.id === "carrion-witness" ? spawnCarrion : monster?.id === "the-drowned" ? spawnDrowned : monster?.id === "the-burrower" ? spawnBurrower : spawnAt; return pickPoint(async point => { if(canvas.scene!==scene||this.monster!==monster)return;const placed=await spawn(point);if(canvas.scene!==scene||this.monster!==monster||!this.rendered)return;this.selected=placed?.id;this.render(); }); },
       savePlaymate: function () { if(this.monster?.id===PLAYMATE.id)return savePlaymateDefaults(this.element); },
       previewPlaymate: function (_event,target) { if(this.monster?.id===PLAYMATE.id)return previewPlaymateAudio(this.element,target.dataset.kind); },
       stopPlaymate: function () { stopPlaymatePreview(); },
@@ -738,12 +744,14 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       return {...page,searchQuery:this.searchQuery??"",pageTurn,sceneName:canvas.scene?.name??"",sceneEntities:compendiumSceneEntities(),rangesVisible:creatureRadiiVisible()};
     }
     if(this.monster.id===PLAYMATE.id)return {monster:this.monster,...playmateContext(),rangesVisible:creatureRadiiVisible()};
-    const entities = (canvas.scene?.tokens.contents ?? []).filter(token => this.monster.matches(token));
+    const scene=canvas.scene,monster=this.monster;
+    const entities = (scene?.tokens.contents ?? []).filter(token => monster.matches(token));
     const selected = entities.find(token => token.id === this.selected) ?? entities[0];
     this.selected = selected?.id;
     await waitForEntity(selected);
+    if(canvas.scene!==scene||this.monster!==monster)return this._prepareContext();
     return {
-      monster: this.monster,
+      monster,
       entities: entities.map(token => ({ id: token.id, name: token.name, selected: token === selected })),
       ...(this.monster?.id === "braizer" ? braizerContext(selected) : this.monster?.id === "carrion-witness" ? carrionContext(selected) : this.monster?.id === "the-drowned" ? drownedContext(selected) : this.monster?.id === "the-burrower" ? burrowerContext(selected) : settingsOf(stateOf(selected))), rangesVisible: creatureRadiiVisible(),
       units: canvas.scene?.grid.units
@@ -768,7 +776,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     if (status) status.textContent = localize(key);
   }
   async saveFormSettings(token = canvas.scene?.tokens.get(this.element?.querySelector("[name=entity]")?.value)) {
-    if (!game.user.isGM || !token || (!stateOf(token) && !braizerMatches(token) && !carrionMatches(token) && !drownedMatches(token) && !burrowerMatches(token))) return false;
+    if (!game.user.isGM || !token || (this.dossierScene&&this.dossierScene!==canvas.scene) || (!stateOf(token) && !braizerMatches(token) && !carrionMatches(token) && !drownedMatches(token) && !burrowerMatches(token))) return false;
     const revision = ++this.settingsRevision;
     const braizer = braizerMatches(token);
     const carrion = carrionMatches(token), drowned = drownedMatches(token),burrower=burrowerMatches(token);
@@ -787,13 +795,15 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       return false;
     }
   }
-  renderTargetFilter(scene) {
-    clearTargetHighlight();
+  renderTargetFilter(scene,force=false) {
     const wrapper=this.element?.querySelector("[data-target-filter]");
     const list=wrapper?.querySelector("[data-target-filter-list]");
     if(!wrapper||!list)return;
+    const rows=targetFilterOptions(scene),signature=JSON.stringify([scene?.id,rows]);
+    if(!force&&list.dataset.filterSignature===signature)return;
+    list.dataset.filterSignature=signature;
+    clearTargetHighlight();
     list.replaceChildren();
-    const rows=targetFilterOptions(scene);
     const title=wrapper.querySelector("[data-target-filter-count]");
     const updateCount=()=>{if(title)title.textContent=String(list.querySelectorAll("input:checked").length);};
     if(!rows.length){const text=document.createElement("p");text.className="hint";text.textContent=localize("FilterEmpty");list.append(text);}
@@ -806,8 +816,9 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       label.addEventListener("pointerenter",show);label.addEventListener("pointerleave",clearTargetHighlight);
       checkbox.addEventListener("focus",show);checkbox.addEventListener("blur",clearTargetHighlight);
       checkbox.addEventListener("change",()=>{
+        if(canvas.scene!==scene){this.renderTargetFilter(canvas.scene,true);return;}
         updateCount();const ids=[...list.querySelectorAll("input:checked")].map(input=>input.value);
-        void setExcludedTargets(scene,ids).then(ok=>{if(!ok&&canvas.scene===scene)this.renderTargetFilter(scene);}).catch(error=>{console.warn("Eldritch filter",error);if(canvas.scene===scene){this.renderTargetFilter(scene);const status=this.element?.querySelector("[data-target-filter-status]");if(status)status.textContent=localize("SettingsFailed");}});
+        void setExcludedTargets(scene,ids).then(ok=>{if(!ok)this.renderTargetFilter(canvas.scene,true);}).catch(error=>{console.warn("Eldritch filter",error);if(canvas.scene===scene){this.renderTargetFilter(scene,true);const status=this.element?.querySelector("[data-target-filter-status]");if(status)status.textContent=localize("SettingsFailed");}});
       });
     }
     updateCount();
@@ -828,8 +839,8 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       if(row.art){const img=document.createElement("img");img.src=row.art;img.alt="";item.append(img);}
       const button=document.createElement("button");button.type="button";button.textContent=row.name;item.append(button);
       button.addEventListener("pointerenter",()=>highlightTarget(token));button.addEventListener("pointerleave",clearTargetHighlight);button.addEventListener("focus",()=>highlightTarget(token));button.addEventListener("blur",clearTargetHighlight);
-      button.addEventListener("click",()=>{clearTargetHighlight();if(row.playmate){this.monster=monsters.find(m=>m.id===PLAYMATE.id);this.selected=null;this.render();}else openEntity(row.id);});
-      if(row.playmate){const clear=document.createElement("button");clear.type="button";clear.textContent="×";clear.title=game.i18n.localize("Eldritch.Library.ClearEncounter");clear.addEventListener("click",()=>void clearPlaymate(token).then(()=>this.renderActiveScene()).catch(console.warn));item.append(clear);}
+      button.addEventListener("click",()=>{clearTargetHighlight();if(canvas.scene!==scene||scene.tokens.get(row.id)!==token){this.renderActiveScene();return;}if(row.playmate){this.monster=monsters.find(m=>m.id===PLAYMATE.id);this.selected=null;this.render();}else openEntity(row.id);});
+      if(row.playmate){const clear=document.createElement("button");clear.type="button";clear.textContent="\u00d7";clear.title=game.i18n.localize("Eldritch.Library.ClearEncounter");clear.setAttribute("aria-label",clear.title);clear.addEventListener("click",()=>{if(canvas.scene!==scene||scene.tokens.get(row.id)!==token){this.renderActiveScene();return;}void clearPlaymate(token).then(()=>this.renderActiveScene()).catch(console.warn);});item.append(clear);}
       list.append(item);
     }
   }
@@ -849,6 +860,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     // Keep expanded sections and their own scroll position through live renders.
     const dossier=this.monster?.id;
+    this.dossierScene=dossier?canvas.scene:null;
     const groups=this.element.querySelectorAll?.("[data-settings-group]")??[];
     if(dossier){
       this.dossierState??=new Map();
@@ -990,7 +1002,20 @@ Hooks.on("targetToken", user => { if (user === game.user) selectedPoint = null; 
 
 export { applyReach, command, advanceAmbush, eligibleWithinReach, canContact, isStunned, queueMovementContact, beginCapture };
 
-for(const hook of ["canvasReady","createToken","updateToken","deleteToken","updateActor"])Hooks.on(hook,()=>{if(panel?.rendered&&!panel.monster)panel.renderActiveScene();});
+// Every open compendium follows the viewed scene. Its filter rows and controls must
+// never retain callbacks/IDs from a previous scene, even when the popup stays open.
+Hooks.on("canvasReady",()=>{
+  if(!panel?.rendered)return;
+  stopEntityPreviews();panel.selected=null;++panel.settingsRevision;
+  if(panel.monster)void panel.render();
+  else{panel.renderTargetFilter(canvas.scene,true);panel.renderActiveScene();}
+});
+for(const hook of ["createToken","updateToken","deleteToken"])Hooks.on(hook,token=>{
+  if(!panel?.rendered||token?.parent!==canvas.scene)return;
+  if(!panel.monster){panel.renderTargetFilter(canvas.scene);panel.renderActiveScene();}
+  else if(hook!=="updateToken"&&panel.monster.matches(token)){++panel.settingsRevision;void panel.render();}
+});
+for(const hook of ["updateActor","eldritchPlaymateActiveChanged"])Hooks.on(hook,()=>{if(panel?.rendered&&!panel.monster)panel.renderActiveScene();});
 
 // Optional independent launcher for a compatible control panel.
 Hooks.once("init",()=>{const api=game.modules.get(ID)?.api;if(!api)return;api.controlPanelButton={label:"Eldritch.Library.Title",description:"Eldritch.Library.ControlPanelHint",art:"modules/"+ID+"/assets/control-panel-seal.webp",theme:{seal:"#d3a66f",tile:"#3b171f",glow:"#794037"},order:40,open:()=>api.open()};});

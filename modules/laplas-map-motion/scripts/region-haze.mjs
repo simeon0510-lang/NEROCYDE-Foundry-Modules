@@ -54,15 +54,20 @@ const FRAGMENT = `
 let layer;
 const patches = new Map();
 
+function finiteSetting(value, fallback, min, max) {
+  const number=Number(value ?? fallback);
+  return Math.clamp(Number.isFinite(number)?number:fallback,min,max);
+}
+
 export function hazeSettings(region) {
   const data = regionFlag(region, "haze");
   return {
     enabled: data?.enabled === true,
-    density: Math.clamp(Number(data?.density ?? 32), 0, 100),
-    speed: Math.clamp(Number(data?.speed ?? 26), 0, 100),
-    direction: Math.clamp(Number(data?.direction ?? 145), 0, 359),
+    density: finiteSetting(data?.density, 32, 0, 100),
+    speed: finiteSetting(data?.speed, 26, 0, 100),
+    direction: finiteSetting(data?.direction, 145, 0, 359),
     color: /^#[0-9a-f]{6}$/i.test(data?.color) ? data.color : DEFAULT_COLOR,
-    softness: Math.clamp(Number(data?.softness ?? 50), 0, 100)
+    softness: finiteSetting(data?.softness, 50, 0, 100)
   };
 }
 
@@ -93,7 +98,7 @@ function refresh(region) {
   removePatch(region.id);
   const { enabled, density, speed, direction, color, softness } = hazeSettings(region);
   if (canvas.scene.regions.has(region.id) && enabled && density
-    && (!region.levels.size || region.levels.has(canvas.level.id))) {
+    && (!region.levels?.size || region.levels.has(canvas.level?.id))) {
     const bounds = region.bounds;
     const { vertices, indices } = region.triangulation;
     if (bounds.width && bounds.height && indices.length) {

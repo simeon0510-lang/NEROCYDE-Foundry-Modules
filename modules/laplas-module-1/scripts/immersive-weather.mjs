@@ -166,7 +166,7 @@ let previewTiming;
 let tokenMask;
 
 function settings(scene) {
-  const saved = scene?.flags[ID]?.sky;
+  const saved = scene?.flags?.[ID]?.sky;
   const sky = { ...DEFAULTS, ...saved };
   sky.tokenLight = saved?.tokenLight ?? sky.light;
   sky.moonColor = validMoonColor(sky.moonColor);
@@ -399,6 +399,11 @@ export function attachSkyCatalog(form) {
     }
     for(const group of categories){group.hidden=![...group.querySelectorAll("[data-nav-effect]")].some(el=>!el.hidden);}
     if(empty)empty.hidden=count!==0;
+    const detail=form.querySelector(".sky-effects");
+    if(detail)detail.hidden=count===0;
+    // Search and enabled-only filtering must not leave the excluded effect open.
+    const active=entries.find(entry=>entry.classList.contains("active"));
+    if(count && (!active || active.hidden))entries.find(entry=>!entry.hidden)?.click();
   }
   search?.addEventListener("input",refresh);
   search?.addEventListener("keydown",e=>{if(e.key==="Enter")e.preventDefault();});
@@ -408,8 +413,9 @@ export function attachSkyCatalog(form) {
   refresh();
 }
 
-class WeatherPanel extends FormApplication {
-  constructor(scene = canvas.scene ?? game.scenes.active) {
+const WeatherFormApplication = globalThis.foundry?.appv1?.api?.FormApplication ?? globalThis.FormApplication;
+class WeatherPanel extends WeatherFormApplication {
+  constructor(scene = canvas.scene ?? game.scenes.viewed ?? game.scenes.active) {
     super(scene);
   }
 
@@ -427,25 +433,32 @@ class WeatherPanel extends FormApplication {
   }
 
   toggleWindowMenu(event) {
-    const trigger=event.currentTarget,header=trigger.closest(".window-header");
-    if(!header)return;
-    const existing=header.querySelector(".sky-window-menu");
-    if(existing){existing.remove();this._skyMenuAbort?.abort();trigger.setAttribute("aria-expanded","false");return;}
-    this._skyMenuAbort?.abort();
-    const abort=this._skyMenuAbort=new AbortController();
-    const menu=document.createElement("div");menu.className="sky-window-menu";menu.setAttribute("role","menu");
-    const dismiss=()=>{menu.remove();abort.abort();trigger.setAttribute("aria-expanded","false");};
+    const trigger=event.currentTarget,doc=trigger.ownerDocument;
+    if(this._skyMenu?.isConnected){this.dismissWindowMenu();trigger.setAttribute("aria-expanded","false");return;}
+    this.dismissWindowMenu();
+    const view=doc.defaultView,abort=this._skyMenuAbort=new view.AbortController();
+    const menu=this._skyMenu=doc.createElement("div");menu.className="nero-sky-window-menu";menu.setAttribute("role","menu");
+    const dismiss=()=>{this.dismissWindowMenu();trigger.setAttribute("aria-expanded","false");};
     const options=[
       [this._minimized?"NERO.Weather.Restore":"NERO.Weather.Minimize",()=>this._minimized?this.maximize():this.minimize()],
-      ["NERO.Weather.CenterWindow",()=>this.setPosition({left:Math.max(0,(window.innerWidth-this.position.width)/2),top:Math.max(0,(window.innerHeight-this.position.height)/2)})]
+      ["NERO.Weather.CenterWindow",()=>{
+        const box=trigger.closest(".window-app").getBoundingClientRect();
+        return this.setPosition({left:Math.max(0,(view.innerWidth-box.width)/2),top:Math.max(0,(view.innerHeight-box.height)/2)});
+      }]
     ];
-    for(const [label,action] of options){const button=document.createElement("button");button.type="button";button.setAttribute("role","menuitem");button.textContent=game.i18n.localize(label);button.addEventListener("click",()=>{dismiss();action();},{signal:abort.signal});menu.append(button);}
-    header.append(menu);trigger.setAttribute("aria-expanded","true");
-    document.addEventListener("pointerdown",e=>{if(!menu.contains(e.target)&&!trigger.contains(e.target))dismiss();},{signal:abort.signal});
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"){dismiss();trigger.focus();}},{signal:abort.signal});
+    for(const [label,action] of options){const button=doc.createElement("button");button.type="button";button.setAttribute("role","menuitem");button.textContent=game.i18n.localize(label);button.addEventListener("click",()=>{dismiss();action();},{signal:abort.signal});menu.append(button);}
+    doc.body.append(menu);trigger.setAttribute("aria-expanded","true");
+    const rect=trigger.getBoundingClientRect();
+    menu.style.top=Math.max(8,Math.min(view.innerHeight-menu.offsetHeight-8,rect.bottom+3))+"px";
+    menu.style.left=Math.max(8,Math.min(view.innerWidth-menu.offsetWidth-8,rect.right-menu.offsetWidth))+"px";
+    doc.addEventListener("pointerdown",e=>{if(!menu.contains(e.target)&&!trigger.contains(e.target))dismiss();},{signal:abort.signal});
+    doc.addEventListener("keydown",e=>{if(e.key==="Escape"){dismiss();trigger.focus();}},{signal:abort.signal});
     menu.querySelector("button")?.focus();
   }
 
+  dismissWindowMenu() {
+    this._skyMenuAbort?.abort();this._skyMenu?.remove();this._skyMenu=null;
+  }
 
   getData() {
     const sky = settings(this.object);
@@ -474,7 +487,7 @@ class WeatherPanel extends FormApplication {
       {id:"moon",category:"NERO.Weather.CategoryLights",label:"NERO.Weather.Moon",icon:"fa-solid fa-moon",description:"NERO.Weather.MoonDescription",toggle:"NERO.Weather.EnableMoon",enabled:sky.moon,
         groups:[{label:appearance,open:true,fields:[{name:"moonColor",label:"NERO.Weather.MoonColor",value:sky.moonColor,color:true},...moonSliders.filter(s=>!["moonInterval","moonDuration"].includes(s.name))]},{label:"NERO.Weather.Timing",fields:moonSliders.filter(s=>["moonInterval","moonDuration"].includes(s.name)),hint:"NERO.Weather.MoonTimingHint"}]}
     ];
-    return { sky, cloudSliders, moonSliders, effects, categories:groupSkyEffects(effects), scene: this.object?.name };
+    return { sky, cloudSliders, moonSliders, effects, categories:groupSkyEffects(effects), scene: this.object?.name ?? game.i18n?.localize?.("NERO.Weather.NoScene"), hasScene:Boolean(this.object) };
   }
 
   activateListeners(html) {
@@ -502,7 +515,7 @@ class WeatherPanel extends FormApplication {
   }
 
   async close(options) {
-    this._skyMenuAbort?.abort();
+    this.dismissWindowMenu();
     if (this.object === canvas.scene) {
       previewTiming = null;
       previewSky(settings(this.object));
@@ -542,7 +555,7 @@ Hooks.once("init", () => {
   game.settings.registerMenu(ID, "upperWeather", {
     name: "NERO.Weather.Title", label: "NERO.Weather.Title", icon: "fa-solid fa-cloud-moon", type: WeatherPanel, restricted: true
   });
-  game.keybindings.register(ID, "openWeather", { name: "NERO.Weather.Title", editable: [], restricted: true, onDown: () => { const scene = canvas.scene ?? game.scenes.active; if (!game.user.isGM || !scene) return false; new WeatherPanel(scene).render(true); return true; } });
+  game.keybindings.register(ID, "openWeather", { name: "NERO.Weather.Title", editable: [], restricted: true, onDown: () => { const scene = canvas.scene ?? game.scenes.viewed ?? game.scenes.active; if (!game.user.isGM || !scene) return false; new WeatherPanel(scene).render(true); return true; } });
   game.modules.get(ID).api = {
     open: scene => game.user.isGM && scene && new WeatherPanel(scene).render(true)
   };

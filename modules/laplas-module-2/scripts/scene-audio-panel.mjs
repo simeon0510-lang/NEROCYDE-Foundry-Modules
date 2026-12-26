@@ -34,7 +34,8 @@ export function attachAudioLayout(form,{page="ambience",onPage=()=>{}}={}) {
   return {select,filterRegions};
 }
 
-export class SceneAudioPanel extends FormApplication {
+const AudioFormApplication = globalThis.foundry?.appv1?.api?.FormApplication ?? globalThis.FormApplication;
+export class SceneAudioPanel extends AudioFormApplication {
   #preview;
   #previewRequest = 0;
 
@@ -75,7 +76,7 @@ export class SceneAudioPanel extends FormApplication {
     }
     doc.body.append(menu);trigger.setAttribute("aria-expanded","true");
     const rect=trigger.getBoundingClientRect();
-    menu.style.top=Math.min(view.innerHeight-menu.offsetHeight-8,rect.bottom+3)+"px";
+    menu.style.top=Math.max(8,Math.min(view.innerHeight-menu.offsetHeight-8,rect.bottom+3))+"px";
     menu.style.left=Math.max(8,Math.min(view.innerWidth-menu.offsetWidth-8,rect.right-menu.offsetWidth))+"px";
     doc.addEventListener("pointerdown",e=>{if(!menu.contains(e.target)&&!trigger.contains(e.target))dismiss();},{signal:abort.signal});
     doc.addEventListener("keydown",e=>{if(e.key==="Escape"){dismiss();trigger.focus();}},{signal:abort.signal});
@@ -84,7 +85,7 @@ export class SceneAudioPanel extends FormApplication {
 
 
 
-  constructor(scene = canvas.scene ?? game.scenes.active) {
+  constructor(scene = canvas.scene ?? game.scenes.viewed ?? game.scenes.active) {
     super(scene);
   }
 
@@ -100,7 +101,7 @@ export class SceneAudioPanel extends FormApplication {
   }
 
   get title() {
-    return `${game.i18n.localize("LAPLAS.Audio.Title")} · ${this.object.name}`;
+    return `${game.i18n.localize("LAPLAS.Audio.Title")} · ${this.object?.name ?? game.i18n.localize("LAPLAS.Audio.NoScene")}`;
   }
 
   getData() {
@@ -110,10 +111,10 @@ export class SceneAudioPanel extends FormApplication {
       value, selected: value === selected, label: surfaceLabel(value)
     }));
     return {
-      appId: this.appId, sceneName: scene.name,
+      appId: this.appId, sceneName: scene?.name ?? game.i18n.localize("LAPLAS.Audio.NoScene"), hasScene: Boolean(scene),
       weather: options(WEATHER, weather),
       ground: options(surfaceOptions(), ground),
-      regions: scene.regions.contents.map(region => {
+      regions: (scene?.regions?.contents ?? []).map(region => {
         const { surface, priority } = readSurface(region);
         return { id: region.id, name: region.name, priority, surfaces: options(["", ...surfaceOptions()], surface) };
       })
@@ -152,7 +153,7 @@ export class SceneAudioPanel extends FormApplication {
     });
     html.find("[data-audio-stop]").on("click", () => this.#stopPreview());
     html.find("[data-audio-inspect]").on("click", () => {
-      const token = canvas.scene === this.object ? canvas.tokens.controlled[0] : null;
+      const token = this.object && canvas.scene === this.object ? canvas.tokens?.controlled?.[0] : null;
       const surface = tokenSurface(token);
       html.find("[data-audio-current]").text(surface
         ? `${token.name} · ${surfaceLabel(surface)}`
@@ -184,7 +185,7 @@ export class SceneAudioPanel extends FormApplication {
   }
 
   async _updateObject(_event, data) {
-    if (!game.user.isGM) return;
+    if (!game.user.isGM || !this.object) return;
     const scene = this.object;
     const { weather, ground } = data;
     const surfaces = surfaceOptions();

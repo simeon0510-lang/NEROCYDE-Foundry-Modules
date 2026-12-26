@@ -29,9 +29,9 @@ for(const lang of ["en","ru"]){
  const labels=JSON.parse(fs.readFileSync(new URL("lang/"+lang+".json",base),"utf8")).Eldritch.SettingsGroups;
  for(const {groups} of Object.values(expected))for(const group of groups)assert(labels[group],group);
 }
-const ID="true-eldritch-horror-entities",inits=[],menus=[];
-globalThis.Hooks={once(name,fn){if(name==="init")inits.push(fn)},on(){}};
-class App{async _onRender(){} setPosition(p){this.position=p;}}
+const ID="true-eldritch-horror-entities",inits=[],menus=[],hooks=new Map();
+globalThis.Hooks={once(name,fn){if(name==="init")inits.push(fn)},on(name,fn){const list=hooks.get(name)??[];list.push(fn);hooks.set(name,list);}};
+class App{async _onRender(){} setPosition(p){this.position=p;} render(){this.rendered=true;this.renderCount=(this.renderCount??0)+1;return this;}}
 globalThis.foundry={applications:{api:{ApplicationV2:App,HandlebarsApplicationMixin:x=>x}}};
 globalThis.canvas={scene:{tokens:{contents:[]}},ready:false};
 globalThis.game={user:{isGM:true},modules:new Map([[ID,{active:true}]]),settings:{register(){},registerMenu(i,k,o){menus.push(o.type)},get(){return{}}},keybindings:{register(){}}};
@@ -60,3 +60,31 @@ panel.monster={id:"the-drowned"};
 view=renderFixture();await foundryRenderCycle();assert.equal(view.groups[1].open,false);assert.equal(view.scroll.scrollTop,0);
 panel.monster=null;view=renderFixture();await foundryRenderCycle();assert.equal(panel.position.height,"auto");
 console.log("PASS: six dossier templates retain all controls, fixed action positions, localized collapsible groups, isolated remembered expansion/scroll and fixed entry dimensions through the actual v14 late-position lifecycle.");
+
+// The panel is scene-scoped while a dossier is open and updates an open filter on token changes.
+const core=await import(new URL("scripts/woods-fingers.mjs",base));
+const livePanel=game.modules.get(ID).api.open();
+assert(livePanel.rendered);
+const calls=[];
+livePanel.renderTargetFilter=(scene,force)=>calls.push(["filter",scene?.id,force]);
+livePanel.renderActiveScene=()=>calls.push(["active",canvas.scene?.id]);
+const sceneA={id:"A",tokens:{contents:[]}},sceneB={id:"B",tokens:{contents:[]}};
+canvas.scene=sceneA;livePanel.selected="old-token";
+const onScene=hooks.get("canvasReady").at(-1);onScene();
+assert.equal(livePanel.selected,null);assert.deepEqual(calls.splice(0),[["filter","A",true],["active","A"]]);
+canvas.scene=sceneB;
+onScene();assert.deepEqual(calls.splice(0),[["filter","B",true],["active","B"]]);
+const onToken=hooks.get("createToken").at(-1);onToken({parent:sceneA});assert.equal(calls.length,0);
+onToken({parent:sceneB});assert.deepEqual(calls.splice(0),[["filter","B",undefined],["active","B"]]);
+const onExpire=hooks.get("eldritchPlaymateActiveChanged").at(-1);onExpire(sceneB);assert.deepEqual(calls.splice(0),[["active","B"]]);
+livePanel.monster={id:"the-drowned",matches:t=>t.kind==="drowned"};livePanel.selected="old";const count=livePanel.renderCount;onScene();
+assert.equal(livePanel.selected,null);assert.equal(livePanel.renderCount,count+1);
+const old=livePanel.renderCount;onToken({parent:sceneB,kind:"drowned"});assert.equal(livePanel.renderCount,old+1);
+const {makeEncounter}=await import(new URL("scripts/playmate-logic.mjs",base));
+const actor={id:"shared",flags:{}},original={id:"original",name:"Original",actorLink:true,actor},copy={id:"copy",name:"Copy",actorLink:true,actor};
+actor.flags[ID]={playmateEncounter:makeEncounter(original,"owner",{},1000,()=>.9,"single-encounter")};
+game.time={serverTime:1001};
+sceneA.tokens.contents=[copy,original];sceneB.tokens.contents=[copy];
+assert.deepEqual(core.compendiumSceneEntities(sceneA).map(row=>row.id),["original"]);
+assert.deepEqual(core.compendiumSceneEntities(sceneB).map(row=>row.id),["copy"]);
+console.log("PASS: live scene switch refreshes open index/filter and dossiers, stale scene token hooks ignored, Playmate linked duplicates count once.");

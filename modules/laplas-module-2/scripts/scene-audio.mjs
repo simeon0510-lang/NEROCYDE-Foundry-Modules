@@ -50,7 +50,10 @@ export function stopSceneSound(sound, fade = 100) {
   sound?.stop({ fade }).catch(reportAudioError);
 }
 
-function play(src, options) {
+async function play(src, options) {
+  // AudioHelper.play constructs Sound synchronously; wait before selecting the ambient
+  // context, otherwise a first-load weather cue can be attached to the music mixer.
+  if (game.audio.locked) await game.audio.unlock;
   return game.audio.play(src, { context: game.audio.environment, ...options });
 }
 
@@ -66,7 +69,7 @@ function weatherForVisual(scene) {
   return { rain: "rain", rainStorm: "downpour", snow: "snow", blizzard: "snow" }[scene?.weather] ?? "off";
 }
 
-async function syncWeather(scene) {
+export async function syncWeather(scene) {
   const kind = weatherFor(scene);
   const key = `${scene?.id}:${kind}`;
   if (key === weatherKey) return;
@@ -76,13 +79,19 @@ async function syncWeather(scene) {
   if (!WEATHER_VOLUME[kind]) return;
 
   const request = ++weatherRequest;
-  const sound = await play(`${AUDIO}/weather/${kind}.ogg`, { volume: 0, loop: true });
-  if (weatherKey !== key || weatherRequest !== request || canvas.scene !== scene) {
-    stopSceneSound(sound, 0);
-    return;
+  const current = () => weatherKey === key && weatherRequest === request && canvas.scene === scene;
+  try {
+    if (game.audio.locked) await game.audio.unlock;
+    if (!current()) return;
+    const sound = await play(`${AUDIO}/weather/${kind}.ogg`, { volume: 0, loop: true });
+    if (!current()) { stopSceneSound(sound, 0); return; }
+    weatherSound = sound;
+    await sound.fade(WEATHER_VOLUME[kind], { duration: 650 });
+  } catch (error) {
+    // A failed load must not permanently suppress future retries for this scene.
+    if (current()) { weatherKey = ""; stopSceneSound(weatherSound, 0); weatherSound = null; }
+    throw error;
   }
-  weatherSound = sound;
-  await sound.fade(WEATHER_VOLUME[kind], { duration: 650 });
 }
 
 export function readSurface(region) {
@@ -91,7 +100,7 @@ export function readSurface(region) {
 }
 
 function syncRegions() {
-  audibleRegions = (canvas.scene?.regions.contents ?? [])
+  audibleRegions = (canvas.scene?.regions?.contents ?? [])
     .map(region => ({ region, ...readSurface(region) }))
     .filter(({ surface }) => surface)
     .sort((a, b) => b.priority - a.priority || a.region.id.localeCompare(b.region.id));
@@ -130,9 +139,13 @@ function playStep(surface, volume) {
   return play(path, { volume });
 }
 
-function listenerVolume(token, point) {
-  const controlled = canvas.tokens.controlled;
-  const owned = game.user.isGM ? [] : canvas.tokens.placeables.filter(other => other.actor?.isOwner && !other.document.hidden);
+export function listenerVolume(token, point) {
+  const viewedLevel = canvas.level?.id;
+  const sourceLevel = token.document.level ?? viewedLevel;
+  if (viewedLevel && sourceLevel && sourceLevel !== viewedLevel) return 0;
+  const sameLevel = other => (other.document.level ?? viewedLevel) === sourceLevel;
+  const controlled = canvas.tokens.controlled.filter(sameLevel);
+  const owned = game.user.isGM ? [] : canvas.tokens.placeables.filter(other => sameLevel(other) && other.actor?.isOwner && !other.document.hidden);
   if (controlled.includes(token) || (!game.user.isGM && owned.includes(token))) return 0.55;
   const listeners = (controlled.length ? controlled : game.user.isGM ? [] : owned).map(pointOf);
   if (!listeners.length && game.user.isGM) {

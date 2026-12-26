@@ -123,7 +123,7 @@ export function readMotion(region) {
   return {
     type: TYPES.includes(flag.type) ? flag.type : "off",
     strength: Math.clamp(Number(flag.strength ?? 60) || 0, 0, 100),
-    direction: Number(flag.direction ?? 145) || 0,
+    direction: Number.isFinite(Number(flag.direction ?? 145)) ? Math.clamp(Number(flag.direction ?? 145), 0, 360) : 145,
     waterMode: WATER_MODES.includes(flag.waterMode) ? flag.waterMode : "flow",
     autoWeather: flag.autoWeather === true,
     keepFlow: flag.keepFlow === true,
@@ -203,7 +203,7 @@ function refresh(region) {
   const motion = readMotion(region);
   const background = canvas.primary.background;
   if (canvas.scene.regions.has(region.id) && motion.type !== "off" && motion.strength
-    && (!region.levels.size || region.levels.has(canvas.level.id)) && background?.visible && background.texture.valid) {
+    && (!region.levels?.size || region.levels.has(canvas.level?.id)) && background?.visible && background.texture?.valid) {
     if (!layer) {
       layer = new PIXI.Container();
       layer.name = LAYER_NAME;

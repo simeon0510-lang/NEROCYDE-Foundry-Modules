@@ -2,7 +2,7 @@
   "id": "laplas-module-2",
   "title": "NEROCYDE - Scene Audio",
   "description": "Weather ambience and positional surface footsteps.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -24,5 +24,5 @@
   ],
   "url": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules",
   "manifest": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-2.json",
-  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/latest/download/laplas-module-2.zip"
+  "download": "https://github.com/simeon0510-lang/NEROCYDE-Foundry-Modules/releases/download/v0.1.17/laplas-module-2.zip"
 }

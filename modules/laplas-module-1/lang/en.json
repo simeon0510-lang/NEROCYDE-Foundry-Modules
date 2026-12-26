@@ -45,7 +45,8 @@
       "WindowMenu": "Window controls",
       "Minimize": "Minimize",
       "CenterWindow": "Center window",
-      "Restore": "Restore"
+      "Restore": "Restore",
+      "NoScene": "No viewed scene"
     }
   }
 }

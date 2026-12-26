@@ -54,3 +54,11 @@ const detached=fx.activeScreenTargets(canvas,p,time+2900);assert.equal(detached.
 assert(!fx.residualLedger(canvas,target,detached,time+2900).records.some(e=>e.kind==="braizer"));
 assert(!fx.activeScreenKinds(canvas,p,time+3800).has("braizer"));assert(!fx.activeScreenKinds(canvas,q,time+200).has("braizer"));
 console.log("PASS: deleted-source transient warmth, 2s hold and fade, no persistent ledger or unrelated owner.");
+// Malformed/legacy persisted ledgers never crash the client; valid records are retained.
+target.flags[ID]={screenFxResiduals:[null,42,{kind:"drowned"},...ledger.records],screenFxCleared:{bad:true}};
+const safe=fx.residualLedger(canvas,target,new Map(),time+4000);
+assert(safe.records.every(record=>typeof record.key==="string"));
+assert.deepEqual(safe.cleared,[]);
+target.flags[ID]={screenFxResiduals:{bad:true},screenFxCleared:"bad"};
+assert.deepEqual(fx.residualLedger(canvas,target,new Map(),time+4000),{records:[],cleared:[]});
+console.log("PASS: malformed legacy screen effect flags are ignored safely.");
