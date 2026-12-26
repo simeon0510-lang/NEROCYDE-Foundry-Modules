@@ -6,6 +6,10 @@
     "SurfaceFiles": "Step files, one path per line",
     "SurfaceName": "Surface name",
     "PickAudio": "Choose file",
-    "Title": "Surface library"
+    "Title": "Surface library",
+    "CenterWindow": "Center window",
+    "MinimizeWindow": "Minimize",
+    "RestoreWindow": "Restore",
+    "WindowMenu": "Window options"
   }
 }

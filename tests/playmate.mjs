@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+globalThis.Hooks={on(){},once(){}};
+const logic=await import("../modules/true-eldritch-horror-entities/scripts/playmate-logic.mjs");
+const {ID,PLAYMATE_FLAG,makeEncounter,readEncounter,playmatePhase,isPlaymateStunned,flagHolder,isEligibleViewer,choosePlaymateTarget}=logic;
+const p={id:"p",isGM:false},q={id:"q",isGM:false},gm={id:"gm",isGM:true};
+const actor={id:"linked",flags:{},testUserPermission:(u,l)=>l==="OWNER"&&(u===p||u===q)};
+const token={id:"first",actorLink:true,actor,flags:{},hidden:false};
+const start=1_000;
+const top=makeEncounter(token,p.id,{delay:4},start,()=>.49999,"top");
+const ball=makeEncounter(token,p.id,{delay:4},start,()=>.5,"ball");
+assert.equal(top.outcome,"top");assert.equal(ball.outcome,"ball");
+assert.equal(playmatePhase(top,start).stage,"waiting");assert.equal(playmatePhase(top,start).portrait,true);
+assert.equal(playmatePhase(top,start+3999).hold,true);
+assert.equal(playmatePhase(top,start+4000).stage,"spinning");
+assert.equal(playmatePhase(top,start+8000).darkness,1);assert.equal(playmatePhase(top,start+8000).portrait,true);
+assert.equal(playmatePhase(top,start+12000).stage,"reveal");
+assert.equal(playmatePhase(top,start+12000).hold,false);
+assert.equal(playmatePhase(top,start+11999).darkness,1);assert.equal(playmatePhase(top,start+12000).darkness,1);assert.equal(playmatePhase(top,start+12750).darkness,.5);assert.equal(playmatePhase(top,start+13500).darkness,0);
+assert.equal(playmatePhase(top,start+16000),null);
+assert.equal(playmatePhase(ball,start+3999).red,false);
+assert.equal(playmatePhase(ball,start+4000).stage,"rolling");assert.equal(playmatePhase(ball,start+6999).red,false);assert.equal(playmatePhase(ball,start+7000).red,true);assert.equal(playmatePhase(ball,start+4000).portrait,true);
+assert.equal(playmatePhase(ball,start+7000).portrait,true);
+assert.equal(playmatePhase(ball,start+7000).hold,false);
+assert.equal(playmatePhase(ball,start+500000).stage,"residual");assert.equal(playmatePhase(ball,start+500000).portrait,false);
+assert.equal(playmatePhase(ball,start+500000).darkness,1);
+assert.equal(flagHolder(token),actor);
+actor.flags[ID]={[PLAYMATE_FLAG]:ball};
+assert.equal(readEncounter(token),ball);
+assert.equal(isPlaymateStunned(token,start+1000),true);
+assert.equal(isPlaymateStunned(token,start+7000),false);
+assert(isEligibleViewer(ball,token,p));assert(!isEligibleViewer(ball,token,q));assert(!isEligibleViewer(ball,token,gm));assert(isEligibleViewer(ball,token,gm,true));
+const next={id:"new-scene-token",actorLink:true,actor,flags:{}};
+assert.equal(readEncounter(next),ball);assert.equal(playmatePhase(readEncounter(next),start+900000).stage,"residual");
+assert.equal(choosePlaymateTarget([next],p,[]),next);
+assert.equal(choosePlaymateTarget([next],q,[]),null);
+assert.equal(choosePlaymateTarget([next],gm,[]),null);assert.equal(choosePlaymateTarget([next],gm,[next]),next);
+delete actor.flags[ID][PLAYMATE_FLAG];assert.equal(readEncounter(next),null);
+const unlinked={id:"unlinked",actorLink:false,actor,flags:{[ID]:{[PLAYMATE_FLAG]:ball}}};assert.equal(flagHolder(unlinked),unlinked);assert.equal(readEncounter(unlinked),ball);
+assert.equal(logic.normalizeSettings({delay:-2,spin:100,volume:2}).delay,0);
+console.log("PASS: 50/50 branches, timing, private viewer even for co-owner, top fade, ball residual, actor-linked scene transfer and clear, unlinked token isolation");
+
+assert(logic.playmateGradient(200,300,120,playmatePhase(ball,start+3999)).includes("rgba(0,0,0,1)"));assert(logic.playmateGradient(200,300,120,playmatePhase(ball,start+8500)).match(/rgba\([1-9][0-9],0,/));
+
+assert(!logic.playmateGradient(200,300,120,playmatePhase(ball,start+6999)).match(/rgba\([1-9]/));
+
+const cleared={...ball,clearedAt:start+12000};assert.equal(playmatePhase(cleared,start+12000).darkness,1);assert.equal(playmatePhase(cleared,start+12750).darkness,.5);assert(!playmatePhase(cleared,start+12000).hold);assert.equal(playmatePhase(cleared,start+13500),null);const longTop=makeEncounter(token,p.id,{fade:8,reveal:2,delay:4},start,()=>.1,"long");assert.equal(playmatePhase(longTop,start+14000).stage,"fading");assert.equal(playmatePhase(longTop,start+16000).darkness,.5);assert.equal(playmatePhase(longTop,start+20000),null);
+
+assert.equal(logic.defaults.delay,7);
+const heart=t=>logic.playmateHeartbeat(playmatePhase(ball,start+t));
+assert.equal(heart(0).bpm,124);assert(heart(5800).bpm<124&&heart(5800).bpm>64);assert.equal(heart(7000).bpm,64);assert.equal(heart(11000).bpm,124);assert.equal(heart(0).pulse,0);assert.equal(logic.playmateHeartbeat(playmatePhase(top,start+14000)),null);
+const pulses=Array.from({length:100},(_,i)=>heart(11000+i*100));assert(pulses.some(b=>b.pulse>0.7));assert(pulses.some(b=>b.skip&&b.pulse===0));assert(pulses.every(b=>b.gain>0));assert.equal(logic.playmateHeartbeat(playmatePhase(cleared,start+12000)),null);
+console.log("PASS: default 7s delay, fast waiting rhythm, gradual slowdown, residual synchronized pulse with visual-only skipped beats, and stop on clear.");

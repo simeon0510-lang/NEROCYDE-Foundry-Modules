@@ -1,25 +1,56 @@
-<div class="standard-form">
-  <button type="button" data-action="spawn"><i class="fa-solid fa-feather"></i> {{localize "Eldritch.Carrion.Spawn"}}</button>
+<div class="standard-form eldritch-settings-frame">
+  <div class="eldritch-settings-actions">
+    <button type="button" data-action="spawn"><i class="fa-solid fa-feather"></i> {{localize "Eldritch.Carrion.Spawn"}}</button>
+    {{#if entities}}<button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>{{/if}}
+  </div>
   {{#if entities}}
-  <div class="form-group"><label>{{localize "Eldritch.WoodsFingers.Entity"}}</label><select name="entity">{{#each entities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Presence"}} {{units}}</label><input name="carrionPresence" type="number" min="0.5" max="100" step="0.5" value="{{presence}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Aggro"}} {{units}}</label><input name="carrionAggro" type="number" min="0.5" max="{{presence}}" step="0.5" value="{{aggro}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Armed"}}</label><input name="carrionArmed" type="checkbox" {{checked armed}}></div>
-  <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="carrionScreenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Size"}}</label><input name="carrionSize" type="number" min="0.2" max="2" step="0.05" value="{{size}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Landing"}}</label><input name="carrionLanding" type="number" min="0.5" max="12" step="0.5" value="{{landingSeconds}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Takeoff"}}</label><input name="carrionTakeoff" type="number" min="0.5" max="12" step="0.5" value="{{takeoffSeconds}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.LeaveDelay"}}</label><input name="carrionLeaveDelay" type="number" min="0" max="30" step="0.5" value="{{leaveDelay}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Screech"}}</label><div class="form-fields"><input name="carrionScreechEnabled" type="checkbox" {{checked screechEnabled}} aria-label="{{localize 'Eldritch.Carrion.EnableSound'}}"><input name="carrionScreech" type="text" value="{{screechAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.Volume"}}</label><div class="form-fields"><input name="carrionVolume" type="range" min="0" max="100" step="1" value="{{screechVolume}}"><output data-carrion-volume>{{screechVolume}}%</output><button type="button" data-action="previewCarrion" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.WingRadius"}} {{units}}</label><input name="carrionWingRadius" type="number" min="0.5" max="100" step="0.5" value="{{wingRadius}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.WingLanding"}}</label><div class="form-fields"><input name="carrionWingLandingEnabled" type="checkbox" {{checked wingLandingEnabled}} aria-label="{{localize 'Eldritch.Carrion.WingLanding'}}"><input name="carrionWingLanding" type="text" value="{{wingLandingAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.WingVolume"}}</label><div class="form-fields"><input name="carrionWingLandingVolume" type="range" min="0" max="100" step="1" value="{{wingLandingVolume}}"><output data-carrion-wing-volume="landing">{{wingLandingVolume}}%</output><button type="button" data-action="previewCarrionLanding" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.WingTakeoff"}}</label><div class="form-fields"><input name="carrionWingTakeoffEnabled" type="checkbox" {{checked wingTakeoffEnabled}} aria-label="{{localize 'Eldritch.Carrion.WingTakeoff'}}"><input name="carrionWingTakeoff" type="text" value="{{wingTakeoffAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
-  <div class="form-group"><label>{{localize "Eldritch.Carrion.WingVolume"}}</label><div class="form-fields"><input name="carrionWingTakeoffVolume" type="range" min="0" max="100" step="1" value="{{wingTakeoffVolume}}"><output data-carrion-wing-volume="departing">{{wingTakeoffVolume}}%</output><button type="button" data-action="previewCarrionTakeoff" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
-  <button type="button" data-action="stopCarrionPreview"><i class="fa-solid fa-stop"></i> {{localize "Eldritch.Braizer.StopPreview"}}</button>
-  <p class="hint">{{localize phaseLabel}} В· {{localize "Eldritch.Carrion.Hint"}}</p>
-  <button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>
-  <p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p>
+  <div class="eldritch-settings-entity"><div class="form-group"><label>{{localize "Eldritch.WoodsFingers.Entity"}}</label><select name="entity">{{#each entities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div></div>
+  <div class="eldritch-settings-scroll">
+    <details class="eldritch-settings-group" data-settings-group="Behavior" open>
+      <summary>{{localize "Eldritch.SettingsGroups.Behavior"}}</summary>
+      <div class="eldritch-settings-grid">
+        <p class="hint">{{localize phaseLabel}} &#8212; {{localize "Eldritch.Carrion.Hint"}}</p>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Presence"}} {{units}}</label><input name="carrionPresence" type="number" min="0.5" max="100" step="0.5" value="{{presence}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Aggro"}} {{units}}</label><input name="carrionAggro" type="number" min="0.5" max="{{presence}}" step="0.5" value="{{aggro}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Armed"}}</label><input name="carrionArmed" type="checkbox" {{checked armed}}></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Appearance">
+      <summary>{{localize "Eldritch.SettingsGroups.Appearance"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Size"}}</label><input name="carrionSize" type="number" min="0.2" max="2" step="0.05" value="{{size}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="carrionScreenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Timing">
+      <summary>{{localize "Eldritch.SettingsGroups.Timing"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Landing"}}</label><input name="carrionLanding" type="number" min="0.5" max="12" step="0.5" value="{{landingSeconds}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Takeoff"}}</label><input name="carrionTakeoff" type="number" min="0.5" max="12" step="0.5" value="{{takeoffSeconds}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.LeaveDelay"}}</label><input name="carrionLeaveDelay" type="number" min="0" max="30" step="0.5" value="{{leaveDelay}}"></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Audio">
+      <summary>{{localize "Eldritch.SettingsGroups.Audio"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Screech"}}</label><div class="form-fields"><input name="carrionScreechEnabled" type="checkbox" {{checked screechEnabled}} aria-label="{{localize 'Eldritch.Carrion.EnableSound'}}"><input name="carrionScreech" type="text" value="{{screechAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.Volume"}}</label><div class="form-fields"><input name="carrionVolume" type="range" min="0" max="100" step="1" value="{{screechVolume}}"><output data-carrion-volume>{{screechVolume}}%</output><button type="button" data-action="previewCarrion" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.WingRadius"}} {{units}}</label><input name="carrionWingRadius" type="number" min="0.5" max="100" step="0.5" value="{{wingRadius}}"></div>
+        <button type="button" data-action="stopCarrionPreview"><i class="fa-solid fa-stop"></i> {{localize "Eldritch.Braizer.StopPreview"}}</button>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="WingAudio">
+      <summary>{{localize "Eldritch.SettingsGroups.WingAudio"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.WingLanding"}}</label><div class="form-fields"><input name="carrionWingLandingEnabled" type="checkbox" {{checked wingLandingEnabled}} aria-label="{{localize 'Eldritch.Carrion.WingLanding'}}"><input name="carrionWingLanding" type="text" value="{{wingLandingAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.WingVolume"}}</label><div class="form-fields"><input name="carrionWingLandingVolume" type="range" min="0" max="100" step="1" value="{{wingLandingVolume}}"><output data-carrion-wing-volume="landing">{{wingLandingVolume}}%</output><button type="button" data-action="previewCarrionLanding" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.WingTakeoff"}}</label><div class="form-fields"><input name="carrionWingTakeoffEnabled" type="checkbox" {{checked wingTakeoffEnabled}} aria-label="{{localize 'Eldritch.Carrion.WingTakeoff'}}"><input name="carrionWingTakeoff" type="text" value="{{wingTakeoffAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Carrion.WingVolume"}}</label><div class="form-fields"><input name="carrionWingTakeoffVolume" type="range" min="0" max="100" step="1" value="{{wingTakeoffVolume}}"><output data-carrion-wing-volume="departing">{{wingTakeoffVolume}}%</output><button type="button" data-action="previewCarrionTakeoff" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
+      </div>
+    </details>
+  </div>
+  <div class="eldritch-settings-footer"><p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p></div>
+  {{else}}
+  <div class="eldritch-settings-empty"><p class="hint">{{localize "Eldritch.Carrion.PickPerch"}}</p></div>
+  {{/if}}
 </div>
-{{else}}<p class="hint">{{localize "Eldritch.Carrion.PickPerch"}}</p></div>{{/if}}

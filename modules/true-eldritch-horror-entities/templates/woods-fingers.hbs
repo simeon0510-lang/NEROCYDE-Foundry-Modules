@@ -1,46 +1,67 @@
-<div class="standard-form">
-  <button type="button" data-action="spawn"><i class="fa-solid fa-location-dot"></i> {{localize "Eldritch.WoodsFingers.Spawn"}}</button>
+<div class="standard-form eldritch-settings-frame">
+  <div class="eldritch-settings-actions">
+    <button type="button" data-action="spawn"><i class="fa-solid fa-location-dot"></i> {{localize "Eldritch.WoodsFingers.Spawn"}}</button>
+    {{#if entities}}<button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>{{/if}}
+  </div>
   {{#if entities}}
-    <div class="form-group">
+  <div class="eldritch-settings-entity"><div class="form-group">
       <label for="woods-fingers-entity">{{localize "Eldritch.WoodsFingers.Entity"}}</label>
       <select id="woods-fingers-entity" name="entity">
         {{#each entities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
       </select>
-    </div>
-    <div class="form-group">
+    </div></div>
+  <div class="eldritch-settings-scroll">
+    <details class="eldritch-settings-group" data-settings-group="Behavior" open>
+      <summary>{{localize "Eldritch.SettingsGroups.Behavior"}}</summary>
+      <div class="eldritch-settings-grid">
+        <p class="hint">{{localize "Eldritch.WoodsFingers.ZoneHint"}}</p>
+        <div class="form-group">
       <label for="woods-fingers-reach">{{localize "Eldritch.WoodsFingers.Reach"}} {{units}}</label>
       <input id="woods-fingers-reach" name="reach" type="number" min="0.5" max="50" step="0.5" value="{{reach}}">
     </div>
-    <div class="form-group">
+        <div class="form-group">
       <label for="woods-fingers-contact">{{localize "Eldritch.WoodsFingers.InnerReach"}} {{units}}</label>
       <input id="woods-fingers-contact" name="innerReach" type="number" min="0.5" max="50" step="0.5" value="{{innerReach}}">
     </div>
-    <div class="form-group">
+        <div class="form-group">
       <label for="woods-fingers-wait">{{localize "Eldritch.WoodsFingers.WaitOutside"}}</label>
       <input id="woods-fingers-wait" name="waitOutside" type="checkbox" {{checked waitOutside}}>
     </div>
-    <div class="form-group">
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Appearance">
+      <summary>{{localize "Eldritch.SettingsGroups.Appearance"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group">
       <label for="woods-fingers-visible">{{localize "Eldritch.WoodsFingers.VisibleWhileWaiting"}}</label>
       <input id="woods-fingers-visible" name="visibleWhileWaiting" type="checkbox" title="{{localize 'Eldritch.WoodsFingers.VisibilityHint'}}" {{checked visibleWhileWaiting}}>
     </div>
-    <div class="form-group">
+        <div class="form-group">
       <label for="woods-fingers-shadow">{{localize "Eldritch.WoodsFingers.ShowSpawnShadow"}}</label>
       <input id="woods-fingers-shadow" name="showSpawnShadow" type="checkbox" title="{{localize 'Eldritch.WoodsFingers.SpawnShadowHint'}}" {{checked showSpawnShadow}}>
     </div>
-    <p class="hint">{{localize "Eldritch.WoodsFingers.ZoneHint"}}</p>
-  <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="screenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
-    <button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>
-    <p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p>
-    <button type="button" data-action="point">{{localize "Eldritch.WoodsFingers.Point"}}</button>
-    <p class="hint">{{localize "Eldritch.WoodsFingers.TargetHint"}}</p>
-    <div class="flexrow">
+        <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="screenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Commands" open>
+      <summary>{{localize "Eldritch.SettingsGroups.Commands"}}</summary>
+      <div class="eldritch-settings-grid">
+        <button type="button" data-action="point">{{localize "Eldritch.WoodsFingers.Point"}}</button>
+        <div class="flexrow">
       <button type="button" data-action="command" data-mode="extend">{{localize "Eldritch.WoodsFingers.Extend"}}</button>
       <button type="button" data-action="command" data-mode="ambush" title="{{localize "Eldritch.WoodsFingers.AmbushHint"}}">{{localize "Eldritch.WoodsFingers.Ambush"}}</button>
     </div>
-    <div class="flexrow">
+        <div class="flexrow">
       <button type="button" data-action="command" data-mode="strike">{{localize "Eldritch.WoodsFingers.Strike"}}</button>
       <button type="button" data-action="command" data-mode="hide">{{localize "Eldritch.WoodsFingers.Hide"}}</button>
     </div>
-    <button type="button" data-action="command" data-mode="sever">{{localize "Eldritch.WoodsFingers.Sever"}}</button>
+        <button type="button" data-action="command" data-mode="sever">{{localize "Eldritch.WoodsFingers.Sever"}}</button>
+        <p class="hint">{{localize "Eldritch.WoodsFingers.TargetHint"}}</p>
+      </div>
+    </details>
+  </div>
+  <div class="eldritch-settings-footer"><p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p></div>
+  {{else}}
+  <div class="eldritch-settings-empty"><p class="hint">{{localize "Eldritch.SettingsGroups.PlaceFirst"}}</p></div>
   {{/if}}
 </div>

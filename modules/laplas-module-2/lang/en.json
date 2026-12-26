@@ -30,7 +30,30 @@
       "AddSurface": "Add a surface",
       "SurfaceFiles": "Step files, one path per line",
       "SurfaceName": "Surface name",
-      "PickAudio": "Choose file"
+      "PickAudio": "Choose file",
+      "ControlPanelHint": "Weather, footstep surfaces & ambience",
+      "CenterWindow": "Center window",
+      "MinimizeWindow": "Minimize",
+      "RestoreWindow": "Restore",
+      "WindowMenu": "Window options",
+      "Sections": "Audio sections",
+      "SceneGroup": "Scene",
+      "RegionGroup": "Zones",
+      "CollectionGroup": "Collections",
+      "Ambience": "Ambience",
+      "Footsteps": "Footsteps",
+      "AmbienceHint": "Choose the background weather recording for this scene.",
+      "GroundHint": "Choose the default footstep sound outside configured regions.",
+      "SearchRegions": "Search regions or surfaces...",
+      "FilterRegions": "Filter regions",
+      "AllRegions": "All regions",
+      "AssignedRegions": "Assigned surface",
+      "InheritedRegions": "Inherit scene",
+      "NoRegions": "No matching regions.",
+      "SurfaceLabel": "Surface",
+      "SearchSurfaces": "Search sound sets...",
+      "SoundFiles": "files",
+      "NoSurfaces": "No matching custom sound sets."
     }
   }
 }

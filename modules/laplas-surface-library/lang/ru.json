@@ -6,6 +6,10 @@
     "SurfaceFiles": "Файлы шагов, по одному пути на строку",
     "SurfaceName": "Название покрытия",
     "PickAudio": "Выбрать файл",
-    "Title": "Библиотека покрытий"
+    "Title": "Библиотека покрытий",
+    "CenterWindow": "В центр",
+    "MinimizeWindow": "Свернуть",
+    "RestoreWindow": "Развернуть",
+    "WindowMenu": "Параметры окна"
   }
 }

@@ -30,7 +30,30 @@
       "AddSurface": "Добавить покрытие",
       "SurfaceFiles": "Файлы шагов, по одному пути на строку",
       "SurfaceName": "Название покрытия",
-      "PickAudio": "Выбрать файл"
+      "PickAudio": "Выбрать файл",
+      "ControlPanelHint": "Погода, звуки шагов и окружения",
+      "CenterWindow": "В центр",
+      "MinimizeWindow": "Свернуть",
+      "RestoreWindow": "Развернуть",
+      "WindowMenu": "Параметры окна",
+      "Sections": "Разделы аудио",
+      "SceneGroup": "Сцена",
+      "RegionGroup": "Зоны",
+      "CollectionGroup": "Коллекции",
+      "Ambience": "Окружение",
+      "Footsteps": "Шаги",
+      "AmbienceHint": "Выберите фоновый звук погоды для этой сцены.",
+      "GroundHint": "Выберите звук шагов по умолчанию вне настроенных регионов.",
+      "SearchRegions": "Поиск регионов или поверхностей...",
+      "FilterRegions": "Фильтр регионов",
+      "AllRegions": "Все регионы",
+      "AssignedRegions": "Назначенная поверхность",
+      "InheritedRegions": "Поверхность сцены",
+      "NoRegions": "Подходящих регионов нет.",
+      "SurfaceLabel": "Поверхность",
+      "SearchSurfaces": "Поиск наборов звуков...",
+      "SoundFiles": "файлов",
+      "NoSurfaces": "Подходящих наборов нет."
     }
   }
 }

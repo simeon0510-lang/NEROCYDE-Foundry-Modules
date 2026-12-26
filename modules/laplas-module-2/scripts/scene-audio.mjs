@@ -1,4 +1,6 @@
 import { ID, ROOT, regionFlag } from "./shared.mjs";
+import { customSurfaces } from "./surface-data.mjs";
+export { customSurfaces };
 
 const AUDIO = `${ROOT}/assets/audio`;
 const SURFACES = ["earth", "grass", "mud", "water", "snow", "silent"];
@@ -15,10 +17,6 @@ let weatherSound;
 let weatherKey = "";
 let weatherRequest = 0;
 let audibleRegions = [];
-
-export function customSurfaces() {
-  return (game.modules.get("laplas-surface-library")?.active && game.modules.get("laplas-surface-library")?.api?.customSurfaces?.()) || game.settings.get(ID, "surfaces") || [];
-}
 
 export function surfaceOptions() {
   return [...SURFACES, ...customSurfaces().map(surface => surface.id)];

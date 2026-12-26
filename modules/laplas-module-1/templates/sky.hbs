@@ -1,47 +1,67 @@
-<form class="standard-form">
-  <h3>{{scene}}</h3>
-  <label class="checkbox"><input type="checkbox" name="enabled" {{checked sky.enabled}}> {{localize "NERO.Weather.Enabled"}}</label>
-  <nav class="tabs sky-tabs">
-    <button type="button" class="item" data-tab="clouds"><i class="fa-solid fa-cloud"></i> {{localize "NERO.Weather.CloudTab"}}</button>
-    <button type="button" class="item" data-tab="moon"><i class="fa-solid fa-moon"></i> {{localize "NERO.Weather.Moon"}}</button>
-  </nav>
-  <div class="sky-effects">
-    <section class="tab" data-tab="clouds">
-      <fieldset>
-        <legend><i class="fa-solid fa-cloud"></i> {{localize "NERO.Weather.CloudTab"}}</legend>
-        <label class="checkbox"><input type="checkbox" name="clouds" {{checked sky.clouds}}> {{localize "NERO.Weather.Clouds"}}</label>
-        {{#each cloudSliders}}
-        <div class="form-group">
-          <label for="sky-{{name}}">{{localize label}}</label>
-          <div class="form-fields">
-            <input id="sky-{{name}}" type="range" name="{{name}}" min="{{min}}" max="{{max}}" value="{{value}}" data-sky-slider>
-            <output for="sky-{{name}}" data-sky-value="{{name}}">{{value}}{{unit}}</output>
-          </div>
-          {{#if hint}}<p class="hint">{{localize hint}}</p>{{/if}}
-        </div>
-        {{/each}}
-      </fieldset>
-    </section>
-    <section class="tab" data-tab="moon">
-      <fieldset>
-        <legend><i class="fa-solid fa-moon"></i> {{localize "NERO.Weather.Moon"}}</legend>
-        <label class="checkbox"><input type="checkbox" name="moon" {{checked sky.moon}}> {{localize "NERO.Weather.EnableMoon"}}</label>
-        <div class="form-group">
-          <label for="sky-moon-color">{{localize "NERO.Weather.MoonColor"}}</label>
-          <input id="sky-moon-color" type="color" name="moonColor" value="{{sky.moonColor}}">
-        </div>
-        {{#each moonSliders}}
-        <div class="form-group">
-          <label for="sky-{{name}}">{{localize label}}</label>
-          <div class="form-fields">
-            <input id="sky-{{name}}" type="range" name="{{name}}" min="{{min}}" max="{{max}}" value="{{value}}" data-sky-slider>
-            <output for="sky-{{name}}" data-sky-value="{{name}}">{{value}}{{unit}}</output>
-          </div>
-        </div>
-        {{/each}}
-        <p class="hint">{{localize "NERO.Weather.MoonTimingHint"}}</p>
-      </fieldset>
-    </section>
+<form class="standard-form celestial-observatory">
+  <header class="sky-atlas-heading">
+    <img class="sky-atlas-seal" src="modules/laplas-module-1/assets/control-panel-seal.webp" alt="">
+    <div><h2>{{localize "NERO.Weather.Observatory"}}</h2><p>{{localize "NERO.Weather.Title"}}</p></div>
+  </header>
+  <div class="sky-scene-bar">
+    <span class="sky-scene-name"><i class="fa-solid fa-map" aria-hidden="true"></i> {{scene}}</span>
+    <label class="sky-toggle"><input type="checkbox" name="enabled" {{checked sky.enabled}}> {{localize "NERO.Weather.Enabled"}}</label>
   </div>
-  <button type="submit"><i class="fa-solid fa-floppy-disk"></i> {{localize "NERO.Weather.Save"}}</button>
+  <div class="sky-search-row">
+    <input type="search" data-sky-search placeholder="{{localize 'NERO.Weather.Search'}}" aria-label="{{localize 'NERO.Weather.Search'}}">
+    <select data-sky-filter aria-label="{{localize 'NERO.Weather.Filter'}}">
+      <option value="all">{{localize "NERO.Weather.AllEffects"}}</option>
+      <option value="active">{{localize "NERO.Weather.ActiveEffects"}}</option>
+    </select>
+  </div>
+  <div class="sky-workspace">
+    <nav class="tabs sky-tabs" aria-label="{{localize 'NERO.Weather.Effects'}}">
+      {{#each categories}}
+      <div class="sky-category" data-sky-category>
+        <h3>{{localize label}}</h3>
+        {{#each effects}}
+        <button type="button" class="item sky-effect-nav" data-tab="{{id}}" data-nav-effect="{{id}}">
+          <i class="{{icon}}" aria-hidden="true"></i>
+          <span>{{localize label}}</span>
+          <span class="sky-effect-status {{#if enabled}}is-on{{/if}}" data-sky-status="{{id}}" title="{{#if enabled}}{{localize 'NERO.Weather.On'}}{{else}}{{localize 'NERO.Weather.Off'}}{{/if}}" aria-hidden="true"></span>
+        </button>
+        {{/each}}
+      </div>
+      {{/each}}
+      <p class="sky-no-effects" data-sky-empty hidden>{{localize "NERO.Weather.NoEffects"}}</p>
+    </nav>
+    <div class="sky-effects">
+      {{#each effects}}
+      <section class="tab sky-effect-detail" data-tab="{{id}}">
+        <div class="sky-detail-head">
+          <h3><i class="{{icon}}" aria-hidden="true"></i> {{localize label}}</h3>
+          <p>{{localize description}}</p>
+          <label class="sky-toggle"><input type="checkbox" name="{{id}}" data-effect-enabled="{{id}}" {{checked enabled}}> {{localize toggle}}</label>
+        </div>
+        {{#each groups}}
+        <details class="sky-setting-group" {{#if open}}open{{/if}}>
+          <summary>{{localize label}}</summary>
+          <div class="sky-fields">
+            {{#each fields}}
+            <div class="sky-field {{#if hint}}sky-field-hint{{/if}}">
+              <label for="sky-{{name}}">{{localize label}}</label>
+              <div class="sky-field-control">
+                {{#if color}}<input id="sky-{{name}}" type="color" name="{{name}}" value="{{value}}">
+                {{else}}<input id="sky-{{name}}" type="range" name="{{name}}" min="{{min}}" max="{{max}}" value="{{value}}" data-sky-slider>
+                <output for="sky-{{name}}" data-sky-value="{{name}}">{{value}}{{unit}}</output>{{/if}}
+              </div>
+              {{#if hint}}<p class="hint">{{localize hint}}</p>{{/if}}
+            </div>
+            {{/each}}
+          </div>
+          {{#if hint}}<p class="sky-setting-hint">{{localize hint}}</p>{{/if}}
+        </details>
+        {{/each}}
+      </section>
+      {{/each}}
+    </div>
+  </div>
+  <footer class="sky-atlas-footer">
+    <button type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> {{localize "NERO.Weather.Save"}}</button>
+  </footer>
 </form>

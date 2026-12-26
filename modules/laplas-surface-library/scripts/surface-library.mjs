@@ -1,7 +1,14 @@
+import { windowMenuActions, windowMenuControls } from "./window-controls.mjs";
 const ID = "laplas-surface-library";
 const ROOT = `modules/${ID}`;
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+function integratedAPI() {
+  const audio = game.modules.get("laplas-module-2");
+  return audio?.active && typeof audio.api?.customSurfaces === "function" ? audio.api : null;
+}
 function customSurfaces() {
+  const integrated = integratedAPI();
+  if (integrated) return integrated.customSurfaces();
   const current = game.settings.get(ID, "surfaces");
   if (Array.isArray(current?.entries)) return current.entries;
   // Preserve previously authored entries; an empty new list is intentional.
@@ -10,10 +17,10 @@ function customSurfaces() {
 }
 class SurfaceLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    window: { title: "NEROSurface.Title" },
+    window: { title: "NEROSurface.Title", controls: windowMenuControls() },
     position: { width: 460, height: "auto" },
-    classes: ["standard-form"],
-    actions: { surfaceEdit: function (_event, target) { return this.edit(target.dataset.surfaceEdit); } }
+    classes: ["standard-form", "nero-surface-chrome"],
+    actions: { ...windowMenuActions, surfaceEdit: function (_event, target) { return this.edit(target.dataset.surfaceEdit); } }
   };
   static PARTS = { list: { template: `${ROOT}/templates/surface-library.hbs` } };
 
@@ -23,6 +30,8 @@ class SurfaceLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async edit(id) {
     if (!game.user.isGM) return;
+    const integrated = integratedAPI();
+    if (integrated) { if (await integrated.editSurface(id)) this.render(); return; }
     const surface = customSurfaces().find(entry => entry.id === id);
     const content = await foundry.applications.handlebars.renderTemplate(`${ROOT}/templates/surface-editor.hbs`, {
       name: surface?.name,
@@ -30,7 +39,9 @@ class SurfaceLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     const { DialogV2 } = foundry.applications.api;
     const data = await DialogV2.input({
-      window: { title: game.i18n.localize("NEROSurface.Title") },
+      actions: { centerWindow: windowMenuActions.centerWindow },
+      classes: ["dialog", "nero-surface-chrome"],
+      window: { title: game.i18n.localize("NEROSurface.Title"), controls: windowMenuControls(false) },
       content,
       ok: { label: game.i18n.localize("NEROSurface.Save") },
       buttons: [{ action: "cancel", label: "COMMON.Cancel", type: "button", callback: () => null }],
@@ -66,6 +77,8 @@ class SurfaceLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
 
 function open() {
   if (!game.user.isGM) return false;
+  const integrated = integratedAPI();
+  if (integrated) return integrated.openLibrary();
   new SurfaceLibrary().render({ force: true });
   return true;
 }
@@ -75,4 +88,14 @@ Hooks.once("init", () => {
   game.settings.registerMenu(ID, "surfaceLibrary", { name: "NEROSurface.Title", label: "NEROSurface.Title", icon: "fa-solid fa-shoe-prints", type: SurfaceLibrary, restricted: true });
   game.keybindings.register(ID, "openLibrary", { name: "NEROSurface.Title", editable: [], restricted: true, onDown: open });
   game.modules.get(ID).api = { open, customSurfaces };
+});
+
+// Optional scoped window chrome; safe even without any other NEROCYDE module.
+Hooks.once("init", () => {
+  if (typeof document === "undefined" || document.querySelector('link[data-nero-chrome="laplas-surface-library"]')) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "modules/laplas-surface-library/styles/window-chrome.css";
+  link.dataset.neroChrome = "laplas-surface-library";
+  document.head.append(link);
 });

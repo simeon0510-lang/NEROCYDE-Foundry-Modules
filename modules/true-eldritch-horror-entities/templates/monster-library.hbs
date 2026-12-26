@@ -1,26 +1,50 @@
-<div class="standard-form">
-  <button type="button" data-action="toggleRanges" aria-pressed="{{rangesVisible}}"><i class="fa-solid fa-circle-dot"></i> {{localize "Eldritch.Library.ToggleRanges"}}</button>
-  {{#if monster}}
-    <button type="button" data-action="browse">
-      <i class="fa-solid fa-arrow-left"></i> {{localize "Eldritch.Library.Back"}}
-    </button>
-    <h3>{{monster.name}}</h3>
-    {{> (lookup monster "template")}}
-
-  {{else}}
-    <details data-target-filter>
+<div class="standard-form eldritch-compendium {{#if monster}}eldritch-entry-mode{{else}}eldritch-index-mode{{/if}}">
+  <header class="eldritch-compendium-header">
+    <div class="eldritch-compendium-kicker"><span aria-hidden="true">&#10022;</span> {{localize "Eldritch.Library.Archive"}} <span aria-hidden="true">&#10022;</span></div>
+    <h2>{{localize "Eldritch.Library.Title"}}</h2>
+    <div class="eldritch-compendium-subtitle">{{localize "Eldritch.Library.Compendium"}}</div>
+  </header>
+  <div class="eldritch-compendium-toolbar">
+    {{#if monster}}<button type="button" class="eldritch-back" data-action="browse"><i class="fa-solid fa-arrow-left"></i> {{localize "Eldritch.Library.Back"}}</button>{{/if}}
+    <button type="button" class="eldritch-range-toggle" data-action="toggleRanges" aria-pressed="{{rangesVisible}}"><i class="fa-solid fa-circle-dot"></i> {{localize "Eldritch.Library.ToggleRanges"}}</button>
+    {{#unless monster}}
+    <details class="eldritch-filter" data-target-filter>
       <summary><i class="fa-solid fa-filter"></i> {{localize "Eldritch.WoodsFingers.TargetFilter"}} (<span data-target-filter-count>0</span>)</summary>
+      <div class="eldritch-filter-popup">
       <p class="hint">{{localize "Eldritch.WoodsFingers.FilterHint"}}</p>
       <div data-target-filter-list style="max-height:180px;overflow-y:auto"></div>
       <p class="hint" data-target-filter-status aria-live="polite"></p>
-    </details>
-    {{#each monsters}}
-      <div>
-        <button type="button" data-action="selectMonster" data-monster="{{id}}">
-          <i class="fa-solid fa-paw"></i> {{name}}
-        </button>
-        <p class="hint">{{localize description}}</p>
       </div>
-    {{/each}}
+    </details>
+    <details class="eldritch-filter eldritch-active-scene" data-compendium-active>
+      <summary><i class="fa-solid fa-eye"></i> {{localize "Eldritch.Library.ActiveScene"}} (<span data-compendium-active-count>{{sceneEntities.length}}</span>)</summary>
+      <div class="eldritch-filter-popup eldritch-active-popup"><p class="eldritch-scene-name" data-compendium-active-name>{{sceneName}}</p><div data-compendium-active-list style="max-height:230px;overflow:auto;"></div></div>
+    </details>
+    {{/unless}}
+  </div>
+  {{#if monster}}
+    <article class="eldritch-current-entry">
+      <div class="eldritch-entry-stamp">{{#if monster.cardArt}}<img src="{{monster.cardArt}}" alt="">{{else}}<i class="fa-solid fa-book"></i>{{/if}}<span>{{monster.cardIndex}}</span></div>
+      <div><p class="eldritch-card-kind">{{localize monster.cardTag}}</p><h3>{{monster.name}}</h3><p class="eldritch-entry-description">{{localize monster.description}}</p></div>
+    </article>
+    <div class="eldritch-entry-controls">{{> (lookup monster "template")}}</div>
+  {{else}}
+    <label class="eldritch-compendium-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" data-compendium-search placeholder="{{localize 'Eldritch.Library.Search'}}" aria-label="{{localize 'Eldritch.Library.Search'}}" value="{{searchQuery}}"></label>
+
+    <div class="eldritch-compendium-index {{#if pageTurn}}eldritch-turn-{{pageTurn}}{{/if}}">
+      {{#each monsters}}
+      <button type="button" class="eldritch-compendium-card" data-action="selectMonster" data-monster="{{id}}">
+        <span class="eldritch-card-art">{{#if cardArt}}<img src="{{cardArt}}" alt="">{{else}}<i class="fa-solid fa-book"></i>{{/if}}<span class="eldritch-card-index">{{cardIndex}}</span></span>
+        <span class="eldritch-card-body">
+          <span class="eldritch-card-kind">{{localize cardTag}}</span>
+          <span class="eldritch-card-name">{{name}}</span>
+          <span class="eldritch-card-blurb">{{localize cardBlurb}}</span>
+        </span>
+        <i class="fa-solid fa-angle-right eldritch-card-arrow" aria-hidden="true"></i>
+      </button>
+      {{else}}<p class="eldritch-no-matches">{{localize "Eldritch.Library.NoMatches"}}</p>{{/each}}
+    </div>
+    <nav class="eldritch-pages" aria-label="{{localize 'Eldritch.Library.Pages'}}"><button type="button" data-action="previousPage" {{#unless hasPrevious}}disabled{{/unless}} title="{{localize 'Eldritch.Library.Previous'}}" aria-label="{{localize 'Eldritch.Library.Previous'}}">&#8249;</button><span aria-live="polite">{{localize "Eldritch.Library.Pages"}} {{pageNumber}} / {{pageCount}}</span><button type="button" data-action="nextPage" {{#unless hasNext}}disabled{{/unless}} title="{{localize 'Eldritch.Library.Next'}}" aria-label="{{localize 'Eldritch.Library.Next'}}">&#8250;</button></nav>
+    <footer class="eldritch-compendium-footer"><span aria-hidden="true">&#9670;</span> {{localize "Eldritch.Library.Restricted"}} <span aria-hidden="true">&#9670;</span></footer>
   {{/if}}
 </div>

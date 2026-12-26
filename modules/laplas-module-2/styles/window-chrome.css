@@ -1,0 +1,136 @@
+/* Custom module windows only; preserve Foundry header drag and all native controls. */
+.nero-audio-chrome.application,
+.nero-audio-chrome.window-app {
+  --nero-audio-chrome-accent:#e2bf8d;
+  --nero-audio-chrome-muted:#ad936f;
+  --nero-audio-chrome-highlight:#ffdb9a;
+  color:#ebdfcb; border:0!important; border-radius:9px;
+  background:linear-gradient(145deg,#32271c,#211b14 64%)!important;
+  box-shadow:0 12px 30px rgb(0 0 0 / 44%)!important;
+  overflow:hidden;
+}
+.nero-audio-chrome.application > .window-header,
+.nero-audio-chrome.window-app > .window-header {
+  box-sizing:border-box; background:transparent!important; border:0!important; box-shadow:none!important;
+  flex:0 0 38px; min-height:38px; padding:6px 12px 0 15px!important; gap:4px;
+  display:flex; align-items:center; cursor:grab; overflow:hidden;
+}
+.nero-audio-chrome.application > .window-header:active,
+.nero-audio-chrome.window-app > .window-header:active { cursor:grabbing; }
+.nero-audio-chrome > .window-header > .window-title {
+  color:var(--nero-audio-chrome-accent); font:600 16px/1.2 Georgia,serif;
+  flex:1 1 auto; min-width:0; text-align:left; text-overflow:ellipsis; white-space:nowrap; overflow:hidden;
+  margin:0 5px 0 0; border:0; padding:0;
+}
+.nero-audio-chrome > .window-header > button.header-control,
+.nero-audio-chrome > .window-header > a.header-button {
+  --button-text-color:var(--nero-audio-chrome-muted);
+  color:var(--nero-audio-chrome-muted)!important; background:transparent!important;
+  border:0!important; box-shadow:none!important; border-radius:5px;
+  min-width:27px; min-height:27px; width:27px; height:27px;
+  flex:0 0 27px; display:inline-flex; align-items:center; justify-content:center;
+  padding:0!important; margin:0!important; line-height:1; cursor:pointer;
+}
+.nero-audio-chrome > .window-header > a.header-button.close {font-size:0}
+.nero-audio-chrome > .window-header > a.header-button > i {font-size:14px; margin:0}
+.nero-audio-chrome > .window-header > button.header-control:hover,
+.nero-audio-chrome > .window-header > a.header-button:hover {
+  color:var(--nero-audio-chrome-highlight)!important; background:rgba(255,255,255,.07)!important;
+  text-shadow:0 0 7px var(--nero-audio-chrome-accent);
+}
+.nero-audio-chrome > .window-header > button.header-control:focus-visible,
+.nero-audio-chrome > .window-header > a.header-button:focus-visible {
+  outline:1px solid var(--nero-audio-chrome-highlight); outline-offset:-2px;
+}
+.nero-audio-chrome:is(.application,.window-app) > .window-content {
+  color:#ebdfcb; background:transparent!important; border:0!important;
+}
+.nero-audio-chrome:is(.application,.window-app).minimized > .window-header > button.header-control:not([data-action=close]),
+.nero-audio-chrome.window-app.minimized > .window-header > a.header-button:not(.close) {display:none}
+
+.nero-audio-chrome > .window-header > .header-control:is(.hidden,[hidden]),
+.nero-audio-chrome > .window-header > .header-button:is(.hidden,[hidden]) {display:none!important}
+
+/* Draw the miniature window marks directly, while keeping native buttons/actions. */
+.nero-audio-chrome > .window-header > button.header-control[data-action="close"]::before,
+.nero-audio-chrome > .window-header > a.header-button.close > i::before {
+  content:"\00D7"; font-family:Georgia,serif!important; font-size:23px; font-weight:400;
+  font-style:normal; line-height:1;
+}
+.nero-audio-chrome > .window-header > button.header-control[data-action="toggleControls"]::before {
+  content:"\22EE"; font-family:Georgia,serif!important; font-size:21px; font-weight:400;
+  font-style:normal; line-height:1;
+}
+.nero-audio-chrome > .window-content :is(.hint,.notes) { color:var(--nero-audio-chrome-muted)!important; }
+
+.nero-audio-chrome.window-app > .window-header > a.nero-audio-menu-trigger {font-size:0}
+.nero-audio-chrome.window-app > .window-header > a.nero-audio-menu-trigger > i::before {
+  content:"\22EE";font-family:Georgia,serif!important;font-size:21px;font-weight:400;font-style:normal;line-height:1
+}
+.nero-audio-chrome.window-app.minimized > .window-header > a.nero-audio-menu-trigger {display:inline-flex!important}
+.nero-audio-window-menu {
+  z-index:99999;position:fixed;min-width:145px;display:grid;gap:3px;padding:5px;
+  background:#251d14;border:1px solid #816e4c;border-radius:6px;box-shadow:0 6px 18px #0009;
+}
+.nero-audio-window-menu button {
+  text-align:left;justify-content:flex-start;background:transparent;color:#e2bf8d;
+  border:0;padding:6px 10px;box-shadow:none
+}
+.nero-audio-window-menu button:is(:hover,:focus-visible) {background:#433422;color:#ffdb9a}
+
+.nero-audio-chrome.application.minimized > .window-header > button.header-control[data-action=toggleControls]:not(.hidden):not([hidden]) {display:inline-flex!important}
+
+/* Functional layout; individual artistic skin can be added without changing these constraints. */
+.nero-audio-scene.window-app{max-width:calc(100vw - 20px);max-height:calc(100vh - 40px)}
+.nero-audio-scene.window-app .window-content{display:flex;flex-direction:column;overflow:hidden!important;min-height:0}
+.nero-audio-layout{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;margin:0;gap:8px;overflow:hidden}
+.nero-audio-layout [hidden],.audio-surface-catalog [hidden]{display:none!important}
+.audio-layout-heading{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid #816c4c6b;flex:none}
+.audio-layout-heading img{width:47px;height:47px;object-fit:contain;flex:none;border:0}
+.audio-layout-heading h2{color:#ead3a6;font:600 22px/1.1 Georgia,serif;margin:0 0 3px;border:0}
+.audio-layout-heading p{color:#c6ae8a;font-size:12px;margin:0}
+.audio-workspace{display:grid;grid-template-columns:154px minmax(0,1fr);gap:10px;flex:1;min-height:0;overflow:hidden}
+.audio-sidebar{display:flex;flex-direction:column;gap:5px;border-right:1px solid #816c4c6b;padding-right:8px;overflow:auto;min-height:0;scrollbar-width:thin}
+.audio-sidebar h3{margin:8px 0 3px;color:#cead84;font:600 11px Georgia,serif;text-transform:uppercase;letter-spacing:.08em;border:0}
+.audio-sidebar button.audio-nav{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:34px;height:auto;flex:none;margin:0;text-align:left;white-space:normal;color:#e5d6bd;background:#2a2218;border:1px solid #806c4b66;padding:6px 8px}
+.audio-sidebar button.audio-nav.active{border-color:#cfad77;background:#5b4127;color:#fff0d4}
+.audio-count{margin-left:auto;font-size:11px;color:#ddc39c}
+.audio-detail{min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid #816c4c6b;background:#1b1710a0;padding:11px;border-radius:4px}
+.audio-detail>section{min-height:0;display:flex;flex:1;flex-direction:column;gap:9px;overflow:auto;scrollbar-width:thin}
+.audio-detail>section[data-audio-section=regions]{overflow:hidden}
+.audio-detail h3{color:#e9cea2;font:600 19px Georgia,serif;margin:0;border:0;flex:none}
+.audio-detail .notes{font-size:12px;margin:0;flex:none}
+.audio-setting{display:flex;flex-direction:column;gap:8px;background:#31271c;padding:11px;border:1px solid #7e6648;border-radius:4px}
+.audio-setting>label{color:#e3c9a2;font-size:13px}
+.audio-input-row{display:flex;gap:7px;align-items:center}
+.audio-input-row select{flex:1;min-width:0}
+.audio-input-row button,.audio-region-controls button{flex:none;padding:4px 9px;width:auto;min-height:28px}
+.audio-region-toolbar{display:flex;align-items:center;gap:6px;flex:none}
+.audio-region-toolbar input{min-width:0;flex:1}
+.audio-region-toolbar select{max-width:150px;min-width:106px;flex:none}
+.audio-region-toolbar span{font-size:11px;color:#c9ae84;white-space:nowrap}
+.audio-region-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding-right:3px;scrollbar-width:thin}
+.audio-region-row{background:#30261c;border:1px solid #745d4077;border-radius:3px;padding:8px;display:flex;flex-direction:column;gap:5px;flex:none}
+.audio-region-name{font-weight:600;overflow-wrap:anywhere;color:#f0d7b1}
+.audio-region-controls{display:flex;align-items:flex-end;gap:5px;min-width:0}
+.audio-region-controls label{display:flex;flex-direction:column;gap:3px}
+.audio-region-controls small{font-size:10px;color:#d0b48d;white-space:nowrap}
+.audio-region-controls .audio-priority{width:76px;flex:none}
+.audio-region-controls .audio-surface{flex:1;min-width:0}
+.audio-region-controls select,.audio-region-controls input{min-width:0;width:100%}
+.audio-inspector{display:flex;flex:none;gap:8px;align-items:center;min-height:34px}
+.audio-inspector button{width:auto;flex:none}
+.audio-inspector output{overflow-wrap:anywhere;font-size:12px;color:#cbb391}
+.audio-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none}
+.audio-actions button{margin:0}
+.nero-surface-catalog.application .window-content{overflow:hidden;min-height:0;display:flex;flex-direction:column}
+.audio-surface-catalog{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;overflow:hidden}
+.audio-library-tools{display:flex;align-items:center;gap:7px;flex:none}
+.audio-library-tools button{width:auto;flex:none}
+.audio-library-tools input{flex:1;min-width:0}
+.audio-library-tools span{font-size:11px;color:#c9ae84}
+.audio-surface-list{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.audio-surface-list button{display:flex;flex:none;justify-content:flex-start;align-items:center;gap:8px;padding:8px;min-height:36px;text-align:left;height:auto;white-space:normal}
+.audio-surface-list button span{flex:1;overflow-wrap:anywhere}
+.audio-surface-list button small{color:#c9af8a;font-size:11px}
+@media(max-width:620px){.audio-workspace{grid-template-columns:125px minmax(0,1fr)}.audio-region-controls{flex-wrap:wrap}.audio-region-toolbar{flex-wrap:wrap}}

@@ -1,0 +1,48 @@
+/* Control Panel only. All other modules can be installed and themed independently. */
+#nero-arcane-control{--brass:#ad8952;--ink:#f1dfb8;color:var(--ink);border:1px solid #856035;background:#241912;box-shadow:0 12px 40px #000b}
+#nero-arcane-control .window-header{background:linear-gradient(#49331e,#23180f);border-bottom:1px solid #79582f;color:var(--ink)}
+#nero-arcane-control .window-content{padding:10px;overflow:auto;max-height:calc(100vh - 60px);background:#20170f;color:var(--ink)}
+#nero-arcane-control .arcane-console{background:url("../assets/arcane-console.webp") center/100% 100% no-repeat,#3a2618;border:0;box-shadow:0 1px 5px #0008;padding:34px 38px 28px;position:relative;container-type:inline-size}
+#nero-arcane-control .arcane-heading{display:flex;align-items:center;gap:14px;padding:2px 6px 15px;border-bottom:1px solid #a78351;margin-bottom:15px}
+#nero-arcane-control .arcane-heading h2{font:600 clamp(20px,4.8cqi,27px)/1.1 Georgia,serif;color:#f1d9a9;margin:0 0 5px;padding:0;border:0;text-shadow:0 2px 3px #100803}
+#nero-arcane-control .arcane-heading p{font:13px/1.35 Georgia,serif;margin:0;color:#d0b894}
+#nero-arcane-control .arcane-crest{width:53px;height:53px;flex:none;fill:none;stroke:#c3a16a;stroke-width:1.15;filter:drop-shadow(0 1px 2px #100b05)}
+#nero-arcane-control .arcane-ports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#nero-arcane-control .arcane-library{display:flex;flex-direction:column;gap:6px;min-width:0}
+
+#nero-arcane-control .arcane-port{--seal:#c3a16a;--tile:#33261c;--glow:#806840;position:relative;display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:91px;height:auto;width:100%;margin:0;padding:10px 11px;text-align:left;background:radial-gradient(ellipse at 18% 50%,var(--glow),transparent 66%),linear-gradient(135deg,var(--tile),#13110efa);border:1px solid var(--seal);border-radius:3px;color:#f3e7d4;box-shadow:inset 0 0 0 3px #0f0b0966,0 3px 7px #110b06aa;cursor:pointer;line-height:1.2}
+#nero-arcane-control .arcane-port:before{content:"";position:absolute;inset:4px;pointer-events:none;border:1px solid color-mix(in srgb,var(--seal) 42%,transparent);border-radius:1px}
+#nero-arcane-control .arcane-port:hover{filter:brightness(1.19);border-color:#f6dfa7}
+#nero-arcane-control .arcane-port:focus-visible{outline:2px solid #ffe6a3;outline-offset:3px}
+#nero-arcane-control .arcane-port svg{flex:0 0 60px;max-width:60px;height:60px;stroke:var(--seal);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none;filter:drop-shadow(0 0 4px var(--glow))}
+#nero-arcane-control .arcane-port svg .seal-ring{stroke-width:.8;opacity:.85}
+#nero-arcane-control .arcane-port svg .seal-dots{stroke-dasharray:1 5;opacity:.65}
+#nero-arcane-control .arcane-port-text{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+#nero-arcane-control .arcane-port strong{font:600 16px/1.1 Georgia,serif;color:#fff4df;overflow-wrap:anywhere}
+#nero-arcane-control .arcane-port small{font:11.5px/1.3 Georgia,serif;color:#dfcdb4;overflow-wrap:anywhere}
+#nero-arcane-control .arcane-arrow{font-size:10px;color:var(--seal);opacity:.85;flex:none}
+#nero-arcane-control .arcane-library select{color:#f3e7d4;background:#21170f;border:1px solid #9a794d;min-height:30px}
+#nero-arcane-control .arcane-empty{grid-column:1/-1;margin:10px;padding:12px;color:#d8bf98;font:14px/1.4 Georgia,serif;text-align:center}
+#nero-arcane-control .arcane-foot{display:flex;align-items:center;gap:7px;margin:12px 0 0;color:#ba9763}
+#nero-arcane-control .arcane-foot span{flex:1;height:1px;background:linear-gradient(90deg,transparent,#a4824e,transparent)}
+#nero-arcane-control .arcane-foot svg{width:46px;height:16px;fill:none;stroke:currentColor;stroke-width:1}
+@container(max-width:370px){#nero-arcane-control .arcane-ports{grid-template-columns:1fr}#nero-arcane-control .arcane-ports>:last-child:nth-child(odd){grid-column:auto}}
+
+#nero-arcane-control .arcane-port .arcane-seal{flex:0 0 60px;width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 0 4px var(--glow));border:0;background:none}
+
+/* The native header remains a draggable handle, with its native menu and close controls. */
+#nero-arcane-control:not(.minimized){border:0;background:transparent;box-shadow:none}
+#nero-arcane-control:not(.minimized) .window-content{padding:0;background:transparent;border:0;box-shadow:none}
+#nero-arcane-control:not(.minimized) .window-header{position:absolute;top:15px;left:24px;right:24px;height:28px;flex:none;padding:0 6px;gap:4px;overflow:visible;z-index:3;background:transparent;border:0;box-shadow:none;color:#ead6a9;justify-content:flex-end}
+#nero-arcane-control:not(.minimized) .window-header .window-title{opacity:0;flex:1}
+#nero-arcane-control:not(.minimized) .window-header .window-icon{display:none}
+#nero-arcane-control:not(.minimized) .window-header button.header-control{color:#ead6a9;--button-text-color:#ead6a9;background:transparent;--button-background-color:transparent;border:0;text-shadow:0 1px 3px #100905;box-shadow:none}
+#nero-arcane-control:not(.minimized) .window-header button.header-control:hover{color:#fff3c9;filter:drop-shadow(0 0 3px #ba9355)}
+#nero-arcane-control:not(.minimized) .window-header button.header-control:focus-visible{outline:2px solid #e8c68a}
+#nero-arcane-control .arcane-port .arcane-seal{flex:0 0 67px;width:67px;height:67px;filter:drop-shadow(0 2px 3px #000b)}
+#nero-arcane-control .arcane-console{box-shadow:0 8px 26px #000a}
+
+#nero-arcane-control:not(.minimized) .window-header{top:31px;left:36px;right:36px}
+#nero-arcane-control:not(.minimized) .window-header button.header-control[data-action="toggleControls"]::before{content:"\22ee";font:700 23px/1 Georgia,serif;color:#e8c68a}
+#nero-arcane-control:not(.minimized) .window-header button.header-control[data-action="close"]::before{content:"\00d7";font:700 23px/1 Georgia,serif;color:#e8c68a}
+#nero-arcane-control:not(.minimized) .window-header button.header-control[data-action="toggleControls"] i,#nero-arcane-control:not(.minimized) .window-header button.header-control[data-action="close"] i{display:none}

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Eldritch Horror:** added The Playmate, a GM-triggered private encounter with two random outcomes, isolated owner-only visuals and audio, linked-actor persistence and manual effect clearing. Added the illustrated searchable six-per-page compendium, current-scene entity list and expandable, balanced settings dossiers for every monster. Fixed late-render position handling so the dossier settings never collapse after opening.
+- **Upper Weather:** celestial observatory theme, scalable categorized effect sidebar with search and enabled-only filter, fixed-size window, grouped appearance/motion/timing settings and pinned Save. Existing clouds and moonlight behavior and scene flags retained.
+- **Scene Audio:** integrated custom Surface Library, non-destructive migration preserving IDs and existing regions, scalable Ambience/Footsteps/Regions navigation, region search and assignment filter, searchable sound-set catalog, pinned Save and Stop preview.
+- **Control Panel:** optional arcane console, module-owned art/theme/action API, current viewed scene routing, no separate legacy library button; each module remains installable independently.
+- **Window chrome:** custom module windows retain native close/ellipsis actions in their own palettes, without an extra default Foundry frame. Region configuration and unrelated Foundry sheets are unchanged.
+- Added layout and migration regression suites. Published module versions and download URLs remain unchanged until release.
+
+
 ## v0.1.16
 
 ### Eldritch Horror 0.7.0

@@ -5,7 +5,17 @@
       "Scene": "Scene",
       "Library": "Creature library",
       "OpenLibrary": "Open library",
-      "EmptyCreatures": "No creatures from this module in the viewed scene."
+      "EmptyCreatures": "No creatures from this module in the viewed scene.",
+      "ConsoleHeading": "Arcane Console",
+      "ConsoleHint": "Choose a seal to open its module.",
+      "WeatherHint": "Clouds & moonlight",
+      "AudioHint": "Ambience & footsteps",
+      "SurfaceHint": "Custom sound sets",
+      "MotionHint": "Living water, foliage & mist",
+      "NoModules": "No supported modules are enabled. Enable a module in Manage Modules to reveal its seal.",
+      "MinimizeWindow": "Minimize",
+      "RestoreWindow": "Restore",
+      "CenterWindow": "Center window"
     }
   }
 }

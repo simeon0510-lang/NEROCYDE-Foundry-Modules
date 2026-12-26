@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const id="laplas-module-2", legacy="laplas-surface-library";
+const scenes={};const menus=new Map(),settings=new Map(),raw=new Map(),hooks={},writes=[],rendered=[];
+let input=null,warning=0;
+class App { constructor(object){this.object=object;this.appId=1;} render(){rendered.push(this);return this;} activateListeners(){} }
+globalThis.FormApplication=App;
+globalThis.foundry={applications:{api:{ApplicationV2:App,HandlebarsApplicationMixin:B=>B,DialogV2:{input:async()=>input}},handlebars:{renderTemplate:async(p,data)=>({p,data})}},audio:{AudioHelper:{hasAudioExtension:p=>/\.(ogg|wav|mp3)$/i.test(p)}},utils:{randomID:()=>"new",mergeObject:(a,b)=>({...a,...b})}};
+globalThis.Hooks={on(){},once(n,f){(hooks[n]??=[]).push(f)}};
+const initial=[{id:"old-stone",name:"Stone",paths:["old-stone.ogg"]}];
+raw.set(legacy+".surfaces",{value:JSON.stringify({entries:initial})});
+globalThis.game={user:{id:"gm",isGM:true},users:{activeGM:{id:"gm"}},scenes,modules:new Map([[id,{active:true}],[legacy,{active:false}]]),settings:{
+register(i,k,c){settings.set(i+"."+k,c.default)},registerMenu(i,k,o){menus.set(i+"."+k,o)},
+get(i,k){if(!settings.has(i+"."+k))throw Error("Unregistered");return settings.get(i+"."+k)},
+async set(i,k,v){settings.set(i+"."+k,v);writes.push([i,k,v]);return v;},storage:new Map([["world",{getSetting:k=>raw.get(k)}]])},
+keybindings:{register(){}},i18n:{localize:k=>k}};
+const region={id:"r",name:"Stone walkway",flags:{laplas:{footsteps:{surface:"old-stone",priority:4}}}};
+const scene={id:"s",name:"Viewed",flags:{laplas:{sceneAudio:{weather:"off",ground:"old-stone"}}},regions:{contents:[region]}};
+scenes.active=null;
+globalThis.canvas={scene,ready:false};
+globalThis.ui={windows:{},notifications:{warn(){warning++}}};
+await import("../modules/laplas-module-2/scripts/scene-audio-entry.mjs");
+for(const fn of hooks.init)fn();
+const api=game.modules.get(id).api;
+const data=await import("../modules/laplas-module-2/scripts/surface-data.mjs");
+const audio=await import("../modules/laplas-module-2/scripts/scene-audio.mjs");
+assert.deepEqual(api.customSurfaces(),initial);
+assert.equal(audio.getAudioSettings(scene).ground,"old-stone");
+assert.equal(audio.readSurface(region).surface,"old-stone");
+assert.equal(audio.readSurface(region).priority,4);
+assert(audio.surfaceOptions().includes("earth"));
+await data.migrateSurfaceLibrary();
+assert.deepEqual(settings.get(id+".surfaceLibrary"),{entries:initial});
+assert.deepEqual(raw.get(legacy+".surfaces"),{value:JSON.stringify({entries:initial})});
+assert.equal(await data.migrateSurfaceLibrary(),false);
+assert.equal(writes.length,1);
+assert.deepEqual(api.controlPanelButton.theme,{seal:"#ebc995",tile:"#49341f",glow:"#916641"});
+api.controlPanelButton.open({scene});const panel=rendered.at(-1);
+assert.equal(panel.object,scene);
+assert(panel.getData().ground.some(v=>v.value==="old-stone"&&v.selected));
+const formTemplate=fs.readFileSync(new URL("../modules/laplas-module-2/templates/scene-audio.hbs",import.meta.url),"utf8");
+assert(formTemplate.includes("data-audio-library"));
+const handlers=new Map();
+const select={value:"old-stone",name:"ground",ownerDocument:{createElement:()=>({})},replaceChildren(...opts){this.children=opts}};
+const form={isConnected:true,querySelectorAll:()=>[select]};
+panel.activateListeners({find(selector){return {on(_event,handler){handlers.set(selector,handler)}}}});
+handlers.get("[data-audio-library]")({currentTarget:{closest:()=>form}});
+const library=rendered.at(-1);
+assert.deepEqual((await library._prepareContext()).surfaces,initial);
+input={name:"Marble",paths:"marble.ogg\nmarble.ogg"};
+await library.edit("");
+assert.equal(select.value,"old-stone");
+assert(select.children.some(o=>o.value==="custom-new"&&o.textContent==="Marble"));
+assert.equal(api.customSurfaces()[1].paths.length,1);
+input={name:"Stone renamed",paths:"new-stone.ogg"};
+await library.edit("old-stone");
+assert.equal(audio.surfaceLabel("old-stone"),"Stone renamed");
+assert.equal(audio.readSurface(region).surface,"old-stone");
+input={name:"Not audio",paths:"a.txt"};assert.equal(await api.editSurface(""),false);assert.equal(warning,1);
+game.user.isGM=false;assert.equal(api.openLibrary(),false);assert.equal(await api.editSurface("old-stone"),false);assert.equal(await data.migrateSurfaceLibrary(),false);
+game.user.isGM=true;
+settings.set(id+".surfaceLibrary",{});raw.set(legacy+".surfaces",{value:{entries:[]}});
+settings.set(id+".surfaces",[{id:"older",name:"Older",paths:["older.ogg"]}]);assert.deepEqual(api.customSurfaces(),[]);
+await data.migrateSurfaceLibrary();assert.deepEqual(settings.get(id+".surfaceLibrary"),{entries:[]});
+raw.delete(legacy+".surfaces");settings.set(id+".surfaceLibrary",{});assert.equal(api.customSurfaces()[0].id,"older");
+console.log("PASS: Scene Audio standalone launch, disabled legacy storage migration, scene/region ID preservation, explicitly empty library, add/edit/validation, immediate dropdown refresh, GM-only editing, module-owned panel seal.");

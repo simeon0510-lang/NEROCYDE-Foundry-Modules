@@ -23,7 +23,29 @@
       "Cycle": "Cloud pass, seconds",
       "Direction": "Travel direction",
       "DirectionHint": "0° is right, 45° is diagonally down and right, and 90° is down.",
-      "Save": "Save"
+      "Save": "Save",
+      "ControlPanelHint": "Clouds & moonlight",
+      "Observatory": "Celestial Observatory",
+      "Search": "Search effects...",
+      "Filter": "Filter effects",
+      "AllEffects": "All effects",
+      "ActiveEffects": "Enabled only",
+      "Effects": "Effects",
+      "CategoryAtmosphere": "Atmosphere",
+      "CategoryLights": "Light",
+      "CategoryOther": "Other",
+      "Appearance": "Appearance",
+      "Movement": "Movement",
+      "Timing": "Timing",
+      "CloudDescription": "Animated cloud shadows above the viewed scene.",
+      "MoonDescription": "Moving moonlight openings illuminate the scene and its tokens.",
+      "On": "Enabled",
+      "Off": "Disabled",
+      "NoEffects": "No matching effects.",
+      "WindowMenu": "Window controls",
+      "Minimize": "Minimize",
+      "CenterWindow": "Center window",
+      "Restore": "Restore"
     }
   }
 }

@@ -1,0 +1,13 @@
+<div class="standard-form audio-surface-catalog">
+  <header class="audio-library-tools">
+    <button type="button" data-action="surfaceEdit" data-surface-edit=""><i class="fa-solid fa-plus"></i> {{localize "LAPLAS.Audio.AddSurface"}}</button>
+    <input type="search" data-surface-search placeholder="{{localize 'LAPLAS.Audio.SearchSurfaces'}}" aria-label="{{localize 'LAPLAS.Audio.SearchSurfaces'}}" value="{{query}}">
+    <span data-surface-count aria-live="polite">{{surfaces.length}}</span>
+  </header>
+  <div class="audio-surface-list">
+    {{#each surfaces}}
+      <button type="button" data-action="surfaceEdit" data-surface-edit="{{id}}" data-surface-row data-surface-name="{{name}}"><span>{{name}}</span><small>{{paths.length}} {{localize "LAPLAS.Audio.SoundFiles"}}</small><i class="fa-solid fa-pen"></i></button>
+    {{/each}}
+    <p data-surface-empty {{#if surfaces.length}}hidden{{/if}} class="notes">{{localize "LAPLAS.Audio.NoSurfaces"}}</p>
+  </div>
+</div>

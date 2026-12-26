@@ -1,0 +1,66 @@
+/* Custom module windows only; preserve Foundry header drag and all native controls. */
+.nero-surface-chrome.application,
+.nero-surface-chrome.window-app {
+  --nero-surface-chrome-accent:#d9c09b;
+  --nero-surface-chrome-muted:#ad936f;
+  --nero-surface-chrome-highlight:#ffdb9a;
+  color:#ebdfcb; border:0!important; border-radius:9px;
+  background:linear-gradient(145deg,#32271c,#211b14 64%)!important;
+  box-shadow:0 12px 30px rgb(0 0 0 / 44%)!important;
+  overflow:hidden;
+}
+.nero-surface-chrome.application > .window-header,
+.nero-surface-chrome.window-app > .window-header {
+  box-sizing:border-box; background:transparent!important; border:0!important; box-shadow:none!important;
+  flex:0 0 38px; min-height:38px; padding:6px 12px 0 15px!important; gap:4px;
+  display:flex; align-items:center; cursor:grab; overflow:hidden;
+}
+.nero-surface-chrome.application > .window-header:active,
+.nero-surface-chrome.window-app > .window-header:active { cursor:grabbing; }
+.nero-surface-chrome > .window-header > .window-title {
+  color:var(--nero-surface-chrome-accent); font:600 16px/1.2 Georgia,serif;
+  flex:1 1 auto; min-width:0; text-align:left; text-overflow:ellipsis; white-space:nowrap; overflow:hidden;
+  margin:0 5px 0 0; border:0; padding:0;
+}
+.nero-surface-chrome > .window-header > button.header-control,
+.nero-surface-chrome > .window-header > a.header-button {
+  --button-text-color:var(--nero-surface-chrome-muted);
+  color:var(--nero-surface-chrome-muted)!important; background:transparent!important;
+  border:0!important; box-shadow:none!important; border-radius:5px;
+  min-width:27px; min-height:27px; width:27px; height:27px;
+  flex:0 0 27px; display:inline-flex; align-items:center; justify-content:center;
+  padding:0!important; margin:0!important; line-height:1; cursor:pointer;
+}
+.nero-surface-chrome > .window-header > a.header-button.close {font-size:0}
+.nero-surface-chrome > .window-header > a.header-button > i {font-size:14px; margin:0}
+.nero-surface-chrome > .window-header > button.header-control:hover,
+.nero-surface-chrome > .window-header > a.header-button:hover {
+  color:var(--nero-surface-chrome-highlight)!important; background:rgba(255,255,255,.07)!important;
+  text-shadow:0 0 7px var(--nero-surface-chrome-accent);
+}
+.nero-surface-chrome > .window-header > button.header-control:focus-visible,
+.nero-surface-chrome > .window-header > a.header-button:focus-visible {
+  outline:1px solid var(--nero-surface-chrome-highlight); outline-offset:-2px;
+}
+.nero-surface-chrome:is(.application,.window-app) > .window-content {
+  color:#ebdfcb; background:transparent!important; border:0!important;
+}
+.nero-surface-chrome:is(.application,.window-app).minimized > .window-header > button.header-control:not([data-action=close]),
+.nero-surface-chrome.window-app.minimized > .window-header > a.header-button:not(.close) {display:none}
+
+.nero-surface-chrome > .window-header > .header-control:is(.hidden,[hidden]),
+.nero-surface-chrome > .window-header > .header-button:is(.hidden,[hidden]) {display:none!important}
+
+/* Draw the miniature window marks directly, while keeping native buttons/actions. */
+.nero-surface-chrome > .window-header > button.header-control[data-action="close"]::before,
+.nero-surface-chrome > .window-header > a.header-button.close > i::before {
+  content:"\00D7"; font-family:Georgia,serif!important; font-size:23px; font-weight:400;
+  font-style:normal; line-height:1;
+}
+.nero-surface-chrome > .window-header > button.header-control[data-action="toggleControls"]::before {
+  content:"\22EE"; font-family:Georgia,serif!important; font-size:21px; font-weight:400;
+  font-style:normal; line-height:1;
+}
+.nero-surface-chrome > .window-content :is(.hint,.notes) { color:var(--nero-surface-chrome-muted)!important; }
+
+.nero-surface-chrome.application.minimized > .window-header > button.header-control[data-action=toggleControls]:not(.hidden):not([hidden]) {display:inline-flex!important}

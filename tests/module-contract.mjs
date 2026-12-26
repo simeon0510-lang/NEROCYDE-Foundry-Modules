@@ -54,3 +54,42 @@ assert.equal((await drowned.spawnDrowned({x:100,y:100})).actorId,null);
 const burrower=await import("../modules/true-eldritch-horror-entities/scripts/burrower.mjs");
 assert.equal((await burrower.spawnBurrower({x:100,y:100})).actorId,null);
 console.log("PASS: foreign v14 game system, no Actor schema, all five creatures spawn as actorless tokens");
+
+// Control Panel actions must use the GM's viewed scene, never the active scene or old select value.
+const viewed={id:"viewed-inactive",name:"Inactive viewed scene",tokens:{contents:[]}};
+game.scenes.active=scene;game.scenes.viewed=viewed;canvas.scene=viewed;panel.sceneId=scene.id;
+assert.equal(panel.selectedScene,viewed);
+let weatherScene,audioScene;
+const wm=game.modules.get("laplas-module-1"),am=game.modules.get("laplas-module-2");wm.active=true;am.active=true;
+const wa=wm.api,aa=am.api;wm.api={open(value){weatherScene=value}};am.api={openSceneAudio(value){audioScene=value}};
+panel.constructor.DEFAULT_OPTIONS.actions.weather.call(panel);panel.constructor.DEFAULT_OPTIONS.actions.audio.call(panel);
+assert.equal(weatherScene,viewed);assert.equal(audioScene,viewed);wm.api=wa;am.api=aa;
+const controlTemplate=fs.readFileSync(new URL("../modules/laplas-module-3/templates/controls.hbs",import.meta.url),"utf8");
+assert(!controlTemplate.includes("data-nero-scene"));assert(!controlTemplate.includes("EmptyCreatures"));assert(!controlTemplate.includes("{{#each creatures}}"));
+const placed={id:"drowned-viewed",name:"Drowned #2",flags:{"true-eldritch-horror-entities":{drowned:{armed:true}}}};
+const victim={id:"victim-viewed",name:"Victim",actorLink:true,actor:{flags:{"true-eldritch-horror-entities":{playmateEncounter:{id:"event",outcome:"ball",at:1000,settings:{delay:4,roll:3,reveal:4}}}}},flags:{}};
+viewed.tokens.contents=[placed,victim];game.time={serverTime:80000};const entries=woods.compendiumSceneEntities(viewed);
+assert.deepEqual(entries.map(row=>row.kind).sort(),["the-drowned","the-playmate"]);assert(entries.every(row=>row.id.endsWith("viewed")));
+assert(!woods.compendiumSceneEntities(viewed).some(row=>row.id==="horror"));
+console.log("PASS: Control Panel uses currently viewed inactive scene, no old dropdown or active creature list, compendium sees only viewed scene including persistent Playmate.");
+
+// The panel reads each module's own launch descriptor and never promotes the retired surface library.
+const activePortIds=["laplas-module-1","laplas-module-2","laplas-map-motion","true-eldritch-horror-entities"];
+for(const id of ids.slice(0,5))game.modules.get(id).active=true;
+game.modules.get("future-library").active=false;
+ctx=await panel._prepareContext();
+assert.deepEqual(ctx.ports.map(p=>p.id),activePortIds);
+assert(!ctx.ports.some(p=>p.id==="laplas-surface-library"));
+for(const id of activePortIds.filter(id=>id!=="laplas-module-2")) {
+ const p=ctx.ports.find(p=>p.id===id);assert(p.art.startsWith("modules/"+id+"/"));assert(p.description);assert.match(p.seal,/^#[a-f0-9]{6}$/i);
+}
+let payload;
+game.modules.set("new-provider",{active:true,api:{controlPanelButton:{label:"Novel",description:"Own lore",art:"modules/new-provider/assets/icon.webp",theme:{seal:"#abcdef",tile:"#123456",glow:"#abcdef"},order:50,open(v){payload=v;return true;}}}});
+ctx=await panel._prepareContext();assert.equal(ctx.ports.at(-1).id,"new-provider");assert.equal(ctx.ports.at(-1).art,"modules/new-provider/assets/icon.webp");
+assert(panel.constructor.DEFAULT_OPTIONS.actions.launch.call(panel,null,{dataset:{provider:"new-provider"}}));
+assert.equal(payload.scene,viewed);
+game.modules.get("new-provider").active=false;assert(!(await panel._prepareContext()).ports.some(p=>p.id==="new-provider"));assert.equal(panel.constructor.DEFAULT_OPTIONS.actions.launch.call(panel,null,{dataset:{provider:"new-provider"}}),false);
+game.modules.get("new-provider").active=true;game.modules.get("new-provider").api.controlPanelButton.art="https://example.com/image.png";game.modules.get("new-provider").api.controlPanelButton.theme.seal="red;display:none";
+ctx=await panel._prepareContext();assert.equal(ctx.ports.at(-1).art,"");assert.equal(ctx.ports.at(-1).seal,"#c3a16a");
+game.user.isGM=false;assert.equal(panel.constructor.DEFAULT_OPTIONS.actions.launch.call(panel,null,{dataset:{provider:"new-provider"}}),false);game.user.isGM=true;
+console.log("PASS: module-owned art, theme and action, disabled modules hidden, new module appears without Control Panel changes, safe asset/color metadata, viewed scene and GM-only launch.");

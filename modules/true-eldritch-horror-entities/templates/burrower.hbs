@@ -1,21 +1,47 @@
-<div class="standard-form">
-  <button type="button" data-action="spawn"><i class="fa-solid fa-hand"></i> {{localize "Eldritch.Burrower.Spawn"}}</button>
+<div class="standard-form eldritch-settings-frame">
+  <div class="eldritch-settings-actions">
+    <button type="button" data-action="spawn"><i class="fa-solid fa-hand"></i> {{localize "Eldritch.Burrower.Spawn"}}</button>
+    {{#if entities}}<button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>{{/if}}
+  </div>
   {{#if entities}}
-  <div class="form-group"><label>{{localize "Eldritch.WoodsFingers.Entity"}}</label><select name="entity">{{#each entities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.Reach"}} {{units}}</label><input name="burrowerReach" type="number" min="0.5" max="100" step="0.5" value="{{reach}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.Armed"}}</label><input name="burrowerArmed" type="checkbox" {{checked armed}}></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.GripEnabled"}}</label><input name="burrowerGripEnabled" type="checkbox" {{checked gripEnabled}}></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.GripScale"}}</label><input name="burrowerGripScale" type="number" min="0.5" max="2.5" step="0.05" value="{{gripScale}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.GripArt"}}</label><input name="burrowerGripArt" type="text" value="{{gripArt}}" placeholder="{{localize 'Eldritch.Burrower.DefaultArt'}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.SoundRadius"}} {{units}}</label><input name="burrowerSoundRadius" type="number" min="0.5" max="100" step="0.5" value="{{soundRadius}}"></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.MoveSound"}}</label><div class="form-fields"><input name="burrowerMoveEnabled" type="checkbox" {{checked moveEnabled}} aria-label="{{localize 'Eldritch.Burrower.MoveSound'}}"><input name="burrowerMoveAudio" type="text" value="{{moveAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
-  <div class="form-group"><label>{{localize "Eldritch.Burrower.MoveVolume"}}</label><div class="form-fields"><input name="burrowerMoveVolume" type="range" min="0" max="100" step="1" value="{{moveVolume}}"><output data-burrower-volume>{{moveVolume}}%</output><button type="button" data-action="previewBurrower" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
-  <button type="button" data-action="stopBurrowerPreview"><i class="fa-solid fa-stop"></i> {{localize "Eldritch.Braizer.StopPreview"}}</button>
-  <p class="hint">{{localize phaseLabel}} РІР‚вЂќ {{localize "Eldritch.Burrower.Hint"}}</p>
-  <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="burrowerScreenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
-  <button type="button" data-action="saveReach">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>
-  <button type="button" data-action="moveBurrower"><i class="fa-solid fa-location-dot"></i> {{localize "Eldritch.Burrower.Move"}}</button>
-  <button type="button" data-action="resetBurrower"><i class="fa-solid fa-rotate-left"></i> {{localize "Eldritch.Burrower.Reset"}}</button>
-  <p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p>
-  {{else}}<p class="hint">{{localize "Eldritch.Burrower.PickPoint"}}</p>{{/if}}
+  <div class="eldritch-settings-entity"><div class="form-group"><label>{{localize "Eldritch.WoodsFingers.Entity"}}</label><select name="entity">{{#each entities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div></div>
+  <div class="eldritch-settings-scroll">
+    <details class="eldritch-settings-group" data-settings-group="Behavior" open>
+      <summary>{{localize "Eldritch.SettingsGroups.Behavior"}}</summary>
+      <div class="eldritch-settings-grid">
+        <p class="hint">{{localize phaseLabel}} &#8212; {{localize "Eldritch.Burrower.Hint"}}</p>
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.Reach"}} {{units}}</label><input name="burrowerReach" type="number" min="0.5" max="100" step="0.5" value="{{reach}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.Armed"}}</label><input name="burrowerArmed" type="checkbox" {{checked armed}}></div>
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.GripEnabled"}}</label><input name="burrowerGripEnabled" type="checkbox" {{checked gripEnabled}}></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Appearance">
+      <summary>{{localize "Eldritch.SettingsGroups.Appearance"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.GripScale"}}</label><input name="burrowerGripScale" type="number" min="0.5" max="2.5" step="0.05" value="{{gripScale}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.GripArt"}}</label><input name="burrowerGripArt" type="text" value="{{gripArt}}" placeholder="{{localize 'Eldritch.Burrower.DefaultArt'}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Library.ScreenEffects"}}</label><div class="form-fields"><input name="burrowerScreenEffects" type="checkbox" {{checked screenEffects}} title="{{localize 'Eldritch.Library.ScreenEffectsHint'}}"><button type="button" data-action="previewScreen" title="{{localize 'Eldritch.Library.PreviewScreen'}}"><i class="fa-solid fa-eye"></i></button></div></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Audio">
+      <summary>{{localize "Eldritch.SettingsGroups.Audio"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.SoundRadius"}} {{units}}</label><input name="burrowerSoundRadius" type="number" min="0.5" max="100" step="0.5" value="{{soundRadius}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.MoveSound"}}</label><div class="form-fields"><input name="burrowerMoveEnabled" type="checkbox" {{checked moveEnabled}} aria-label="{{localize 'Eldritch.Burrower.MoveSound'}}"><input name="burrowerMoveAudio" type="text" value="{{moveAudio}}" placeholder="{{localize 'Eldritch.Braizer.DefaultSound'}}"></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Burrower.MoveVolume"}}</label><div class="form-fields"><input name="burrowerMoveVolume" type="range" min="0" max="100" step="1" value="{{moveVolume}}"><output data-burrower-volume>{{moveVolume}}%</output><button type="button" data-action="previewBurrower" title="{{localize 'Eldritch.Braizer.Preview'}}"><i class="fa-solid fa-play"></i></button></div></div>
+        <button type="button" data-action="stopBurrowerPreview"><i class="fa-solid fa-stop"></i> {{localize "Eldritch.Braizer.StopPreview"}}</button>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Commands" open>
+      <summary>{{localize "Eldritch.SettingsGroups.Commands"}}</summary>
+      <div class="eldritch-settings-grid">
+        <button type="button" data-action="moveBurrower"><i class="fa-solid fa-location-dot"></i> {{localize "Eldritch.Burrower.Move"}}</button>
+        <button type="button" data-action="resetBurrower"><i class="fa-solid fa-rotate-left"></i> {{localize "Eldritch.Burrower.Reset"}}</button>
+      </div>
+    </details>
+  </div>
+  <div class="eldritch-settings-footer"><p class="hint" data-settings-status aria-live="polite">{{localize "Eldritch.WoodsFingers.SettingsAutoSave"}}</p></div>
+  {{else}}
+  <div class="eldritch-settings-empty"><p class="hint">{{localize "Eldritch.Burrower.PickPoint"}}</p></div>
+  {{/if}}
 </div>

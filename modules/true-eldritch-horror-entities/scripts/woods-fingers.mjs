@@ -1,3 +1,7 @@
+import {windowMenuControls,windowMenuActions} from "./window-controls.mjs";
+import { readEncounter,playmatePhase } from "./playmate-logic.mjs";
+import { filterCompendium,paginateCompendium } from "./compendium-pagination.mjs";
+import { PLAYMATE, playmateContext, showPlaymateTargets, savePlaymateDefaults, previewPlaymateAudio, stopPlaymatePreview, isPlaymateStunned, clearPlaymate } from "./playmate.mjs";
 import { previewScreenEffect, stopScreenPreview, refreshScreenEffects } from "./screen-effects.mjs";
 import { BURROWER, burrowerMatches, burrowerContext, spawnBurrower, applyBurrowerSettings, claimBurrowerController, resetBurrower, setBurrowerPosition, previewBurrowerCue, stopBurrowerPreview, syncBurrowerPreviewVolume, readBurrowerForm, writeBurrowerForm, BURROWER_FIELDS, isBurrowerStunned, isBurrowerStopping, releaseBurrower, burrowerReleaseButtons } from "./burrower.mjs";
 import { buildCreatureReleaseButton } from "./release-button.mjs";
@@ -581,7 +585,7 @@ async function applyReachNow(token, value, innerReach, waitOutside, visibleWhile
 function isStunned(token) {
   if (!token) return false;
   const pendingSource=pendingCaptures.get(token);
-  if ((pendingSource&&!isTargetExcluded(pendingSource,token)) || isBraizerStunned(token) || isDrownedStunned(token) || isBurrowerStunned(token)) return true;
+  if ((pendingSource&&!isTargetExcluded(pendingSource,token)) || isBraizerStunned(token) || isDrownedStunned(token) || isBurrowerStunned(token) || isPlaymateStunned(token)) return true;
   const sources = token.parent?.tokens?.contents ?? [];
   return sources.some(source => {
     const state = stateOf(source), motion = state?.motion;
@@ -631,8 +635,18 @@ const WOODS_FINGERS = {
   template: `modules/${ID}/templates/woods-fingers.hbs`,
   matches: token => Boolean(stateOf(token))
 };
-const monsters = [WOODS_FINGERS, BRAIZER, CARRION, DROWNED, BURROWER];
-const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); stopDrownedPreview(); stopBurrowerPreview(); stopScreenPreview(); };
+const cardMeta={
+  "woods-fingers":["woods-fingers-tip.webp","Woods"],
+  braizer:["braizer.png","Braizer"],
+  "carrion-witness":["carrion-witness.png","Carrion"],
+  "the-drowned":["drowned-hand.png","Drowned"],
+  "the-burrower":["burrower-grip.png","Burrower"],
+  "the-playmate":["playmate-girl.png","Playmate"]
+};
+const monsters=[WOODS_FINGERS,BRAIZER,CARRION,DROWNED,BURROWER,PLAYMATE].map((m,i)=>{
+ const [art,tag]=cardMeta[m.id]??[null,null];return {...m,cardArt:m.cardArt??(art?"modules/"+ID+"/assets/"+art:null),cardIndex:String(i+1).padStart(2,"0"),cardTag:m.cardTag??(tag?"Eldritch.Library."+tag+"Tag":"Eldritch.Library.UnknownTag"),cardBlurb:m.cardBlurb??(tag?"Eldritch.Library."+tag+"Blurb":m.description)};
+});
+const stopEntityPreviews = () => { stopBraizerPreview(); stopCarrionPreview(); stopDrownedPreview(); stopBurrowerPreview(); stopPlaymatePreview(); stopScreenPreview(); };
 function writeSelectedForm(element, token) {
   if (braizerMatches(token)) writeBraizerForm(element, braizerContext(token));
   else if (carrionMatches(token)) writeCarrionForm(element, carrionContext(token));
@@ -641,11 +655,23 @@ function writeSelectedForm(element, token) {
   else writeSettingsForm(element, settingsOf(stateOf(token)));
 }
 const creatureFor = token => monsters.find(monster => monster.matches(token));
+export function compendiumSceneEntities(scene=globalThis.canvas?.scene){
+ const rows=[];
+ for(const token of scene?.tokens?.contents??[]){
+  const creature=creatureFor(token);
+  if(creature){rows.push({id:token.id,name:String(token.name??creature.name),kind:creature.id,art:creature.cardArt,playmate:false});continue;}
+  const encounter=readEncounter(token),phase=playmatePhase(encounter,globalThis.game?.time?.serverTime??Date.now());
+  if(phase&&!phase.clearing)rows.push({id:token.id,name:"The Playmate: "+String(token.name??token.id),kind:PLAYMATE.id,art:"modules/"+ID+"/assets/playmate-girl.png",playmate:true});
+ }
+ return rows.sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+}
+
 
 class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    id: "eldritch-monster-library", window: { title: LIBRARY_TITLE }, position: { width: 385, height: "auto" },
+    id: "eldritch-monster-library", window: { title: LIBRARY_TITLE, controls: windowMenuControls() }, position: { width: 740, height: "auto" },
     actions: {
+      ...windowMenuActions,
       selectMonster: function (_event, target) {
         clearTargetHighlight();
         stopEntityPreviews();
@@ -660,9 +686,14 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         return this.render();
       },
       toggleRanges: function () { toggleCreatureRadii(); return this.render(); },
+      previousPage: function () { return this.turnCompendiumPage(-1); },
+      nextPage: function () { return this.turnCompendiumPage(1); },
       saveReach: function () { return this.saveFormSettings(); },
       previewScreen: function () { const map={"woods-fingers":"woodsFingers","braizer":"braizer","the-drowned":"drowned","the-burrower":"burrower","carrion-witness":"carrionWitness"};if(game.user.isGM)return previewScreenEffect(map[this.monster?.id]); },
-      spawn: function () { const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : this.monster?.id === "the-drowned" ? spawnDrowned : this.monster?.id === "the-burrower" ? spawnBurrower : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
+      spawn: function () { if(this.monster?.id===PLAYMATE.id)return showPlaymateTargets(this.element); const spawn = this.monster?.id === "braizer" ? spawnBraizer : this.monster?.id === "carrion-witness" ? spawnCarrion : this.monster?.id === "the-drowned" ? spawnDrowned : this.monster?.id === "the-burrower" ? spawnBurrower : spawnAt; pickPoint(async point => { this.selected = (await spawn(point))?.id; this.render(); }); },
+      savePlaymate: function () { if(this.monster?.id===PLAYMATE.id)return savePlaymateDefaults(this.element); },
+      previewPlaymate: function (_event,target) { if(this.monster?.id===PLAYMATE.id)return previewPlaymateAudio(this.element,target.dataset.kind); },
+      stopPlaymate: function () { stopPlaymatePreview(); },
       previewBraizer: function (_event,target) { if(this.monster?.id==="braizer"&&game.user.isGM) return previewBraizerCue(this.element,target.dataset.cue); },
       stopBraizerPreview: function () { stopBraizerPreview(); },
       previewCarrion: function () { if(this.monster?.id==="carrion-witness"&&game.user.isGM) return previewCarrionCue(this.element); },
@@ -700,7 +731,13 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   async _prepareContext() {
-    if (!this.monster) return { monsters, rangesVisible: creatureRadiiVisible() };
+    if(!this.monster){
+      const filtered=filterCompendium(monsters,this.searchQuery??"",k=>game.i18n?.localize?.(k)??k);
+      const page=paginateCompendium(filtered,this.indexPage??0);this.indexPage=page.indexPage;
+      const pageTurn=this.pageTurn;this.pageTurn=null;
+      return {...page,searchQuery:this.searchQuery??"",pageTurn,sceneName:canvas.scene?.name??"",sceneEntities:compendiumSceneEntities(),rangesVisible:creatureRadiiVisible()};
+    }
+    if(this.monster.id===PLAYMATE.id)return {monster:this.monster,...playmateContext(),rangesVisible:creatureRadiiVisible()};
     const entities = (canvas.scene?.tokens.contents ?? []).filter(token => this.monster.matches(token));
     const selected = entities.find(token => token.id === this.selected) ?? entities[0];
     this.selected = selected?.id;
@@ -713,6 +750,18 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
+  indexPage=0;
+  searchQuery="";
+  pageTurn=null;
+  searchTimer=null;
+  searchSelection=null;
+  turnCompendiumPage(delta){
+    if(this.monster)return;
+    const filtered=filterCompendium(monsters,this.searchQuery,k=>game.i18n?.localize?.(k)??k);
+    const next=paginateCompendium(filtered,this.indexPage+delta).indexPage;
+    if(next===this.indexPage)return;
+    this.indexPage=next;this.pageTurn=delta>0?"next":"previous";return this.render();
+  }
   settingsRevision = 0;
   setSaveStatus(key) {
     const status = this.element?.querySelector("[data-settings-status]");
@@ -764,11 +813,72 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     updateCount();
     if(scene&&!hasSceneTargetFilter(scene)&&rows.some(row=>row.excluded))void setExcludedTargets(scene,rows.filter(row=>row.excluded).map(row=>row.id)).catch(console.warn);
   }
+  renderActiveScene(){
+    const list=this.element?.querySelector("[data-compendium-active-list]"),label=this.element?.querySelector("[data-compendium-active-name]"),count=this.element?.querySelector("[data-compendium-active-count]");
+    if(!list||!game.user.isGM)return;
+    const scene=canvas.scene,rows=compendiumSceneEntities(scene),signature=JSON.stringify([scene?.id,rows]);
+    if(label)label.textContent=scene?.name??"";
+    if(count)count.textContent=String(rows.length);
+    if(list.dataset.signature===signature)return;
+    list.dataset.signature=signature;list.replaceChildren();
+    if(!rows.length){const p=document.createElement("p");p.className="hint";p.textContent=game.i18n.localize("Eldritch.Library.SceneEmpty");list.append(p);return;}
+    for(const row of rows){
+      const token=scene?.tokens.get(row.id);if(!token)continue;
+      const item=document.createElement("div");item.className="eldritch-active-row";
+      if(row.art){const img=document.createElement("img");img.src=row.art;img.alt="";item.append(img);}
+      const button=document.createElement("button");button.type="button";button.textContent=row.name;item.append(button);
+      button.addEventListener("pointerenter",()=>highlightTarget(token));button.addEventListener("pointerleave",clearTargetHighlight);button.addEventListener("focus",()=>highlightTarget(token));button.addEventListener("blur",clearTargetHighlight);
+      button.addEventListener("click",()=>{clearTargetHighlight();if(row.playmate){this.monster=monsters.find(m=>m.id===PLAYMATE.id);this.selected=null;this.render();}else openEntity(row.id);});
+      if(row.playmate){const clear=document.createElement("button");clear.type="button";clear.textContent="×";clear.title=game.i18n.localize("Eldritch.Library.ClearEncounter");clear.addEventListener("click",()=>void clearPlaymate(token).then(()=>this.renderActiveScene()).catch(console.warn));item.append(clear);}
+      list.append(item);
+    }
+  }
+  // Foundry v14 applies options.position AFTER _onRender. With the default auto height,
+  // assigning size only inside _onRender is overwritten, collapsing the flex scroll body.
+  async _preRender(context, options) {
+    await super._preRender?.(context, options);
+    const view=this.element?.ownerDocument?.defaultView??globalThis;
+    const entry=Boolean(context.monster);
+    const width=Math.min(entry?750:740,Math.max(300,(view.innerWidth??800)-28));
+    const height=entry?Math.min(720,Math.max(220,(view.innerHeight??900)-48)):"auto";
+    options.position={...(options.position??{}),width,height};
+  }
+
+
   async _onRender(context, options) {
     await super._onRender(context, options);
+    // Keep expanded sections and their own scroll position through live renders.
+    const dossier=this.monster?.id;
+    const groups=this.element.querySelectorAll?.("[data-settings-group]")??[];
+    if(dossier){
+      this.dossierState??=new Map();
+      const state=this.dossierState.get(dossier)??{open:new Map(),scroll:0};
+      this.dossierState.set(dossier,state);
+      for(const group of groups){
+        const id=group.dataset.settingsGroup;
+        if(state.open.has(id))group.open=state.open.get(id);
+        else state.open.set(id,group.open);
+        group.addEventListener("toggle",()=>state.open.set(id,group.open));
+      }
+      const scroll=this.element.querySelector(".eldritch-settings-scroll");
+      if(scroll){
+        scroll.scrollTop=state.scroll;
+        scroll.addEventListener("scroll",()=>{state.scroll=scroll.scrollTop;},{passive:true});
+      }
+    }
+    const search=this.element.querySelector("[data-compendium-search]");
+    if(search){
+      if(this.searchSelection){const [start,end]=this.searchSelection;this.searchSelection=null;search.focus({preventScroll:true});try{search.setSelectionRange(start,end);}catch{}}
+      search.addEventListener("input",event=>{
+        this.searchQuery=event.currentTarget.value;this.indexPage=0;this.pageTurn=null;clearTimeout(this.searchTimer);
+        const input=event.currentTarget;this.searchTimer=setTimeout(()=>{if(this.monster||!this.rendered)return;this.searchSelection=[input.selectionStart??input.value.length,input.selectionEnd??input.value.length];void this.render();},120);
+      });
+    }
     const wrapper=this.element.querySelector("[data-target-filter]");
     wrapper?.addEventListener("toggle",()=>{if(wrapper.open)this.renderTargetFilter(canvas.scene);else clearTargetHighlight();});
     this.renderTargetFilter(canvas.scene);
+    this.renderActiveScene();
+    const active=this.element.querySelector("[data-compendium-active]");active?.addEventListener("toggle",()=>{if(active.open)this.renderActiveScene();else clearTargetHighlight();});
     this.element.querySelector("[name=entity]")?.addEventListener("change", async event => {
       stopEntityPreviews();
       this.selected = event.currentTarget.value;
@@ -799,6 +909,7 @@ class MonsterLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     stopEntityPreviews();
     pointPicker?.abort();
     ++this.settingsRevision;
+    clearTimeout(this.searchTimer);this.searchTimer=null;this.searchSelection=null;
     this.monster = null;
     return super._onClose(options);
   }
@@ -836,6 +947,9 @@ Hooks.once("setup", () => {
 });
 
 Hooks.once("init", () => {
+  if(globalThis.document?.head&&!document.querySelector("link[data-eldritch-compendium]")){
+    const link=document.createElement("link");link.rel="stylesheet";link.href="modules/"+ID+"/styles/compendium.css";link.dataset.eldritchCompendium="true";document.head.append(link);
+  }
   game.settings.registerMenu(ID, "monsterLibrary", {
     name: LIBRARY_TITLE, label: LIBRARY_TITLE, icon: "fa-solid fa-book", type: MonsterLibrary, restricted: true
   });
@@ -875,3 +989,8 @@ for (const hook of ["createToken", "updateToken", "deleteToken"]) Hooks.on(hook,
 Hooks.on("targetToken", user => { if (user === game.user) selectedPoint = null; });
 
 export { applyReach, command, advanceAmbush, eligibleWithinReach, canContact, isStunned, queueMovementContact, beginCapture };
+
+for(const hook of ["canvasReady","createToken","updateToken","deleteToken","updateActor"])Hooks.on(hook,()=>{if(panel?.rendered&&!panel.monster)panel.renderActiveScene();});
+
+// Optional independent launcher for a compatible control panel.
+Hooks.once("init",()=>{const api=game.modules.get(ID)?.api;if(!api)return;api.controlPanelButton={label:"Eldritch.Library.Title",description:"Eldritch.Library.ControlPanelHint",art:"modules/"+ID+"/assets/control-panel-seal.webp",theme:{seal:"#d3a66f",tile:"#3b171f",glow:"#794037"},order:40,open:()=>api.open()};});

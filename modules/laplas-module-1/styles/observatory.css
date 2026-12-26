@@ -1,0 +1,87 @@
+/* Upper Weather only; no dependency on the optional Control Panel. */
+.nero-celestial-observatory.window-app{color:#e2ecf6;border:0;background:transparent;box-shadow:none;max-width:calc(100vw - 20px);max-height:calc(100vh - 40px)}
+.nero-celestial-observatory.window-app:not(.minimized) .window-header{position:absolute;top:31px;left:45px;right:45px;height:28px;display:flex;align-items:center;justify-content:flex-end;z-index:3;gap:8px;overflow:visible;background:transparent;border:0;box-shadow:none;color:#dae7f8}
+.nero-celestial-observatory.window-app:not(.minimized) .window-header .window-title{opacity:0;flex:1}
+.nero-celestial-observatory.window-app:not(.minimized) .window-header .header-button{color:#dce7f1;text-shadow:0 1px 3px #030918;font-size:0}
+.nero-celestial-observatory.window-app:not(.minimized) .window-header .header-button i{font-size:17px}
+.nero-celestial-observatory.window-app .window-content{padding:0;background:none;color:#e2ecf6;overflow:hidden!important;min-height:0;box-shadow:none;display:flex;flex-direction:column}
+.nero-celestial-observatory .celestial-observatory{box-sizing:border-box;display:flex;flex-direction:column;gap:11px;flex:1;min-height:0;height:100%;margin:0;padding:35px 48px 31px;background:url("../assets/celestial-observatory.webp") center/100% 100% no-repeat,#131f34;box-shadow:0 8px 26px #000b;font-family:Georgia,serif;color:#e2ecf6;overflow:hidden}
+.nero-celestial-observatory .sky-atlas-heading{display:flex;align-items:center;gap:13px;border-bottom:1px solid #809ab48a;padding-bottom:10px;flex:0 0 auto}
+.nero-celestial-observatory .sky-atlas-seal{width:63px;height:63px;flex:none;object-fit:contain;filter:drop-shadow(0 3px 4px #000a);border:0;background:none}
+.nero-celestial-observatory .sky-atlas-heading h2{color:#e1edf9;font:600 25px/1.1 Georgia,serif;border:0;padding:0;margin:0 0 5px;text-shadow:0 2px 3px #071323}
+.nero-celestial-observatory .sky-atlas-heading p{color:#b0c5de;font:13px/1.2 Georgia,serif;margin:0}
+.nero-celestial-observatory .sky-scene-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;font:13px/1.3 Georgia,serif;color:#c9dcee}
+.nero-celestial-observatory .sky-scene-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nero-celestial-observatory .sky-toggle{display:flex;gap:7px;align-items:center;color:#e0eaf7;font:13px/1.25 Georgia,serif;cursor:pointer}
+.nero-celestial-observatory .sky-toggle input[type=checkbox]{appearance:auto;accent-color:#92bbd9;width:15px;height:15px;margin:0;flex:none}
+.nero-celestial-observatory .sky-search-row{display:flex;gap:8px;flex:none}
+.nero-celestial-observatory .sky-search-row input,.nero-celestial-observatory .sky-search-row select{box-sizing:border-box;height:32px;background:#0d192bd9;color:#d9e8f7;border:1px solid #809ab48a;border-radius:2px;box-shadow:none;font:13px Georgia,serif;padding:5px 8px}
+.nero-celestial-observatory .sky-search-row input{min-width:0;flex:1}
+.nero-celestial-observatory .sky-search-row input::placeholder{color:#a7bed7}
+.nero-celestial-observatory .sky-search-row select{width:143px;flex:none}
+.nero-celestial-observatory .sky-search-row option{background:#152238;color:#e1edf7}
+.nero-celestial-observatory .sky-workspace{display:grid;grid-template-columns:158px minmax(0,1fr);gap:13px;flex:1;min-height:0;overflow:hidden}
+.nero-celestial-observatory .sky-tabs{align-items:stretch;justify-content:flex-start;display:flex;flex-direction:column;gap:9px;min-height:0;overflow:auto;overscroll-behavior:contain;border:0;border-right:1px solid #7895b36b;margin:0;padding:0 9px 5px 0;scrollbar-width:thin;scrollbar-color:#819dbb88 transparent}
+.nero-celestial-observatory .sky-category{min-width:0;flex:0 0 auto}
+.nero-celestial-observatory .sky-category[hidden],.nero-celestial-observatory [data-nav-effect][hidden],.nero-celestial-observatory [data-sky-empty][hidden]{display:none!important}
+.nero-celestial-observatory .sky-category h3{border:0;font:600 11px/1 Georgia,serif;letter-spacing:1.1px;text-transform:uppercase;color:#b5cce4;margin:6px 0 8px 5px;padding:0}
+.nero-celestial-observatory .sky-effect-nav{display:flex;align-items:center;gap:8px;min-width:0;width:100%;height:auto;min-height:42px;line-height:1.2;background:#101b2c85;border:1px solid #6f8aa533;color:#cfe0ee;padding:8px 9px;margin:0 0 5px;box-shadow:none;font:14px Georgia,serif;text-align:left;border-radius:2px}
+.nero-celestial-observatory .sky-effect-nav.active{border-color:#a9c5e0;background:linear-gradient(90deg,#405c7bbf,#182e47cc);color:#e8f1fb;text-shadow:none}
+.nero-celestial-observatory .sky-effect-nav:hover{border-color:#c7e0f6;box-shadow:none}
+.nero-celestial-observatory .sky-effect-nav i{font-size:15px;color:#c3d9f0;flex:none}
+.nero-celestial-observatory .sky-effect-nav span:nth-child(2){flex:1;overflow-wrap:anywhere}
+.nero-celestial-observatory .sky-effect-status{width:7px;height:7px;border-radius:50%;border:1px solid #8394ac;flex:none}
+.nero-celestial-observatory .sky-effect-status.is-on{background:#9cd8bd;border-color:#a4ebca;box-shadow:0 0 5px #84d9b8}
+.nero-celestial-observatory .sky-no-effects{font-size:12px;color:#b4c6da;padding:7px}
+.nero-celestial-observatory .sky-effects{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#819dbb99 transparent;min-height:0;background:#101a2bb5;border:1px solid #819ab370;padding:12px;box-shadow:inset 0 0 16px #0a132478}
+.nero-celestial-observatory .sky-effect-detail:not(.active){display:none}
+.nero-celestial-observatory .sky-detail-head h3{font:600 20px/1.1 Georgia,serif;color:#e5f0ff;border:0;margin:0 0 5px;padding:0}
+.nero-celestial-observatory .sky-detail-head p{font:12px/1.4 Georgia,serif;color:#b0c6dd;margin:0 0 10px}
+.nero-celestial-observatory .sky-detail-head .sky-toggle{margin:0 0 13px}
+.nero-celestial-observatory .sky-setting-group{border:1px solid #8199b66e;border-radius:2px;background:#1a2a3e88;margin:0 0 9px}
+.nero-celestial-observatory .sky-setting-group summary{cursor:pointer;color:#dae8f7;font:600 14px/1.2 Georgia,serif;padding:9px 11px;border-bottom:1px solid transparent;list-style-position:inside}
+.nero-celestial-observatory .sky-setting-group[open] summary{background:#2c4362a6;border-bottom-color:#7c94b258}
+.nero-celestial-observatory .sky-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 13px;padding:12px 10px}
+.nero-celestial-observatory .sky-field{min-width:0;display:flex;flex-direction:column;gap:6px;font:12px Georgia,serif;color:#dce7f5}
+.nero-celestial-observatory .sky-field label{font:12px Georgia,serif;min-height:25px;line-height:1.25;display:flex;align-items:flex-end}
+.nero-celestial-observatory .sky-field-control{display:flex;gap:6px;align-items:center}
+.nero-celestial-observatory .sky-field input[type=range]{accent-color:#b9d1e9;min-width:0;flex:1;padding:0;margin:0;width:100%;height:18px;background:transparent}
+.nero-celestial-observatory .sky-field input[type=color]{height:24px;width:50px;border:1px solid #9db8d3;background:none;padding:2px;cursor:pointer}
+.nero-celestial-observatory .sky-field output{flex:none;min-width:35px;text-align:right;font:12px Georgia,serif;color:#c4dbf2}
+.nero-celestial-observatory .sky-field-hint{grid-column:1/-1}
+.nero-celestial-observatory .sky-field .hint,.nero-celestial-observatory .sky-setting-hint{font:11px/1.4 Georgia,serif;margin:0;color:#9eb5cf}
+.nero-celestial-observatory .sky-setting-hint{padding:0 10px 10px}
+.nero-celestial-observatory .sky-atlas-footer{flex:none;margin-top:1px}
+.nero-celestial-observatory .sky-atlas-footer button{width:100%;height:34px;background:linear-gradient(#3d5879,#233b57);border:1px solid #a4c1dc;color:#e7eff9;font:600 14px Georgia,serif;box-shadow:inset 0 0 0 2px #14233a88}
+.nero-celestial-observatory .sky-atlas-footer button:hover{background:#4b6a8b;box-shadow:inset 0 0 0 2px #182b44}
+.nero-celestial-observatory :is(button,input,select,summary):focus-visible{outline:2px solid #bbdaf2;outline-offset:2px}
+@media(max-width:650px){.nero-celestial-observatory .celestial-observatory{padding:32px 32px 28px}.nero-celestial-observatory .sky-workspace{grid-template-columns:126px minmax(0,1fr)}.nero-celestial-observatory .sky-fields{grid-template-columns:1fr}}
+
+/* Compact, evenly balanced fields; native controls keep keyboard semantics. */
+.nero-celestial-observatory .sky-detail-head p{margin-bottom:7px}
+.nero-celestial-observatory .sky-detail-head .sky-toggle{margin-bottom:9px}
+.nero-celestial-observatory .sky-setting-group summary{padding:7px 10px}
+.nero-celestial-observatory .sky-fields{gap:7px 13px;padding:8px 10px}
+.nero-celestial-observatory .sky-field{gap:3px}
+.nero-celestial-observatory .sky-field label{min-height:17px}
+.nero-celestial-observatory .sky-toggle input[type=checkbox]{appearance:none!important;-webkit-appearance:none!important;position:relative;width:28px;height:15px;min-width:28px;border:1px solid #8da7bd;border-radius:20px;background:#1a293c;cursor:pointer;box-shadow:none}
+.nero-celestial-observatory .sky-toggle input[type=checkbox]::before{content:""!important;position:absolute;left:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#a5b8ce;transform:none;margin:0;border:0;box-shadow:none}
+.nero-celestial-observatory .sky-toggle input[type=checkbox]::after{content:none!important}
+.nero-celestial-observatory .sky-toggle input[type=checkbox]:checked{background:#527d9d}
+.nero-celestial-observatory .sky-toggle input[type=checkbox]:checked::before{left:15px;background:#e2f1ff}
+.nero-celestial-observatory .sky-field input[type=range]{appearance:none!important;-webkit-appearance:none!important;--range-thumb-color:#c1d9ee;--range-thumb-border-color:#dbeeff}
+.nero-celestial-observatory .sky-field input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:4px;background:#5d718d;border:0}
+.nero-celestial-observatory .sky-field input[type=range]::-webkit-slider-thumb{appearance:none!important;-webkit-appearance:none!important;width:12px;height:12px;border:1px solid #e1edf9;border-radius:50%;background:#b4cde5;box-shadow:0 0 5px #8bb5e5;margin-top:-4px}
+.nero-celestial-observatory.window-app:not(.minimized) .window-header .header-button.close::before{content:"\00d7";font:600 24px/1 Georgia,serif;color:#dce7f1}
+.nero-celestial-observatory.window-app:not(.minimized) .window-header .header-button.close i{display:none}
+
+.nero-celestial-observatory .sky-effect-detail.active{display:flex;flex-direction:column;gap:7px;margin:0;padding:0}
+.nero-celestial-observatory .sky-setting-group{margin:0;flex:none}
+.nero-celestial-observatory .sky-detail-head .sky-toggle{margin:0 0 2px}
+.nero-celestial-observatory .sky-effect-nav.active,.nero-celestial-observatory .sky-effect-nav:focus{box-shadow:none;text-shadow:none}
+
+.nero-celestial-observatory.window-app:not(.minimized) .window-header .header-button.nero-observatory-menu::before{content:"\22ee";font:700 23px/1 Georgia,serif;color:#dce7f1}
+.nero-celestial-observatory.window-app:not(.minimized) .window-header .header-button.nero-observatory-menu i{display:none}
+.nero-celestial-observatory .sky-window-menu{position:absolute;z-index:10;right:4px;top:100%;display:flex;flex-direction:column;min-width:145px;border:1px solid #9db8d3;background:#13243af5;padding:4px;box-shadow:0 6px 18px #000b}
+.nero-celestial-observatory .sky-window-menu button{border:0;background:transparent;color:#e0eafa;padding:7px 10px;text-align:left;font:13px Georgia,serif}
+.nero-celestial-observatory .sky-window-menu button:hover,.nero-celestial-observatory .sky-window-menu button:focus-visible{background:#425d7d;color:white}

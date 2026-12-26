@@ -17,7 +17,12 @@
       "flow": "Flow",
       "drops": "Raindrops",
       "both": "Flow and raindrops",
-      "Hint": "0° points right and 90° points down. Trace only water or foliage for a clean edge."
+      "Hint": "0° points right and 90° points down. Trace only water or foliage for a clean edge.",
+      "ControlPanelHint": "Living water, foliage & mist",
+      "CenterWindow": "Center window",
+      "MinimizeWindow": "Minimize",
+      "RestoreWindow": "Restore",
+      "WindowMenu": "Window options"
     },
     "Haze": {
       "enabled": "Enable ground mist",

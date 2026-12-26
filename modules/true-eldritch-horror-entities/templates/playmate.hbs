@@ -1,0 +1,45 @@
+<div class="standard-form playmate-compact eldritch-settings-frame">
+  <div class="playmate-actions eldritch-settings-actions">
+    <button type="button" data-action="spawn"><i class="fa-solid fa-dice"></i> {{localize "Eldritch.Playmate.Spawn"}}</button>
+    <button type="button" data-action="savePlaymate">{{localize "Eldritch.WoodsFingers.SaveReach"}}</button>
+  </div>
+  <div data-playmate-targets hidden style="max-height:160px;overflow-y:auto;"></div>
+  <p class="hint" data-playmate-status aria-live="polite"></p>
+  <div class="eldritch-settings-scroll">
+  <p class="hint">{{localize "Eldritch.Playmate.Hint"}}</p>
+    <details class="eldritch-settings-group" data-settings-group="Behavior" open>
+      <summary>{{localize "Eldritch.SettingsGroups.Behavior"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Delay"}}</label><input name="playmate-delay" type="number" min="0" max="60" step="0.5" value="{{playmate.delay}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Spin"}}</label><input name="playmate-spin" type="number" min="0.25" max="60" step="0.25" value="{{playmate.spin}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Roll"}}</label><input name="playmate-roll" type="number" min="0.25" max="60" step="0.25" value="{{playmate.roll}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Reveal"}}</label><input name="playmate-reveal" type="number" min="1" max="30" step="0.5" value="{{playmate.reveal}}"></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Appearance">
+      <summary>{{localize "Eldritch.SettingsGroups.Appearance"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Fade"}}</label><input name="playmate-fade" type="number" min=".1" max="30" step=".1" value="{{playmate.fade}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Radius"}}</label><input name="playmate-radius" type="number" min=".75" max="5" step=".05" value="{{playmate.radius}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Darkness"}}</label><input name="playmate-darkness" type="checkbox" {{checked playmate.darkness}}></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Audio">
+      <summary>{{localize "Eldritch.SettingsGroups.Audio"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Laugh"}}</label><div class="form-fields"><input name="playmate-laugh" type="checkbox" {{checked playmate.laugh}}><input name="playmate-laughPath" type="text" value="{{playmate.laughPath}}" placeholder="Default sound"><button type="button" data-action="previewPlaymate" data-kind="top" title="Preview"><i class="fa-solid fa-play"></i></button></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Cry"}}</label><div class="form-fields"><input name="playmate-cry" type="checkbox" {{checked playmate.cry}}><input name="playmate-cryPath" type="text" value="{{playmate.cryPath}}" placeholder="Default sound"><button type="button" data-action="previewPlaymate" data-kind="ball" title="Preview"><i class="fa-solid fa-play"></i></button></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Volume"}}</label><input name="playmate-volume" type="range" min="0" max="1" step=".05" value="{{playmate.volume}}"><button type="button" data-action="stopPlaymate"><i class="fa-solid fa-stop"></i></button></div>
+      </div>
+    </details>
+    <details class="eldritch-settings-group" data-settings-group="Heartbeat">
+      <summary>{{localize "Eldritch.SettingsGroups.Heartbeat"}}</summary>
+      <div class="eldritch-settings-grid">
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.Heartbeat"}}</label><input name="playmate-heartbeatEnabled" type="checkbox" {{checked playmate.heartbeatEnabled}}></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.HeartbeatVolume"}}</label><input name="playmate-heartbeatVolume" type="range" min="0" max="1" step=".05" value="{{playmate.heartbeatVolume}}"></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.HeartFast"}}</label><div class="form-fields"><input name="playmate-heartFastBpm" type="number" min="80" max="150" step="1" value="{{playmate.heartFastBpm}}"><button type="button" data-action="previewPlaymate" data-kind="heartFast" title="Preview"><i class="fa-solid fa-play"></i></button></div></div>
+        <div class="form-group"><label>{{localize "Eldritch.Playmate.HeartSlow"}}</label><div class="form-fields"><input name="playmate-heartSlowBpm" type="number" min="40" max="90" step="1" value="{{playmate.heartSlowBpm}}"><button type="button" data-action="previewPlaymate" data-kind="heartSlow" title="Preview"><i class="fa-solid fa-play"></i></button></div></div>
+      </div>
+    </details>
+  </div>
+</div>
