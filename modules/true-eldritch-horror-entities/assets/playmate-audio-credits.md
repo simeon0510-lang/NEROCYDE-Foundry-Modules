@@ -4,3 +4,5 @@
 Processed excerpts for personal supernatural encounter cues.
 
 - Heartbeat: Lunardrive, [Single Heartbeat Clean HQ](https://freesound.org/people/Lunardrive/sounds/22440/) (CC0), trimmed and filtered into one beat for variable-tempo playback.
+
+- Current heartbeat: original synthetic two-thud sound effect (`playmate-heartbeat-soft.wav`), high-pass filtered and peak-limited. The previous CC0 asset is retained for compatibility.

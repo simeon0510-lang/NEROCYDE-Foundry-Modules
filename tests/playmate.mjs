@@ -121,3 +121,13 @@ assert.equal(readEncounter(one).clearedAt,null);
 assert.equal(playmatePhase(readEncounter(one),game.time.serverTime).stage,"waiting");
 assert.equal(isPlaymateStunned(one,game.time.serverTime),true);
 console.log("PASS: restart restores waiting animation after deep-merged clear flag.");
+
+// The replacement sound fits even the fastest beat and has safe digital headroom.
+const {readFileSync}=await import("node:fs");
+const wav=readFileSync(new URL("../modules/true-eldritch-horror-entities/assets/playmate-heartbeat-soft.wav",import.meta.url));
+assert.equal(wav.toString("ascii",0,4),"RIFF");assert.equal(wav.toString("ascii",8,12),"WAVE");
+assert.equal(wav.readUInt16LE(20),1);assert.equal(wav.readUInt16LE(22),1);assert.equal(wav.readUInt16LE(34),16);
+assert.equal(wav.toString("ascii",36,40),"data");assert(wav.readUInt32LE(40)/wav.readUInt32LE(28)<60/150);
+let peak=0;for(let i=44;i<wav.length;i+=2)peak=Math.max(peak,Math.abs(wav.readInt16LE(i)));assert(peak>0&&peak<9000);
+const script=readFileSync(new URL("../modules/true-eldritch-horror-entities/scripts/playmate.mjs",import.meta.url),"utf8");assert.equal(script.split("playmate-heartbeat-soft.wav").length-1,2);
+console.log("PASS: replacement heartbeat is mono PCM, bounded in peak and duration, used in both preview and game.");

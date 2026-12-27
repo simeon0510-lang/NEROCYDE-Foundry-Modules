@@ -80,7 +80,7 @@ export function showPlaymateTargets(root){
 let previewAudio,previewHeartbeatTimer,previewHeartbeatStop;
 function soundPath(kind,s){return kind==="top"?(s.laughPath||ASSET+"playmate-laugh.ogg"):(s.cryPath||ASSET+"playmate-cry.ogg");}
 export function previewPlaymateAudio(root,kind){if(!game.user.isGM)return;stopPlaymatePreview();const s=readForm(root);
- if(kind==="heartFast"||kind==="heartSlow"){const a=new Audio(ASSET+"playmate-heartbeat.ogg");previewAudio=a;a.volume=s.heartbeatVolume;const play=()=>{a.currentTime=0;void a.play().catch(()=>{});};play();previewHeartbeatTimer=setInterval(play,60000/(kind==="heartFast"?s.heartFastBpm:s.heartSlowBpm));previewHeartbeatStop=setTimeout(stopPlaymatePreview,4300);return;}
+ if(kind==="heartFast"||kind==="heartSlow"){const a=new Audio(ASSET+"playmate-heartbeat-soft.wav");previewAudio=a;a.volume=s.heartbeatVolume;const play=()=>{a.currentTime=0;void a.play().catch(()=>{});};play();previewHeartbeatTimer=setInterval(play,60000/(kind==="heartFast"?s.heartFastBpm:s.heartSlowBpm));previewHeartbeatStop=setTimeout(stopPlaymatePreview,4300);return;}
  const a=new Audio(soundPath(kind,s));previewAudio=a;a.volume=s.volume;void a.play().catch(e=>console.warn("Playmate audio preview",e));}
 export function stopPlaymatePreview(){clearInterval(previewHeartbeatTimer);clearTimeout(previewHeartbeatStop);previewHeartbeatTimer=previewHeartbeatStop=null;if(previewAudio){previewAudio.pause();previewAudio=null;}}
 let root,veil,toy,portrait,renderKey,sceneRef,timer,cueAudio,playingId,picker,heartAudio,heartKey,lastBeat,activeEncounterSignature;const seen=new Set(),buttons=new Map(),busy=new Set();
@@ -88,7 +88,7 @@ function stopCue(){if(cueAudio){cueAudio.pause();cueAudio=null;}playingId=null;}
 function stopHeart(){if(heartAudio){heartAudio.pause();heartAudio=null;}heartKey=null;lastBeat=null;}
 function syncHeart(encounter,phase,user){
  const beat=playmateHeartbeat(phase);if(!beat?.enabled||beat.gain<=0||user.isGM&&encounter.userId!==null){stopHeart();return;}
- if(heartKey!==encounter.id||!heartAudio){stopHeart();heartKey=encounter.id;heartAudio=new Audio(ASSET+"playmate-heartbeat.ogg");heartAudio.preload="auto";heartAudio.load();}
+ if(heartKey!==encounter.id||!heartAudio){stopHeart();heartKey=encounter.id;heartAudio=new Audio(ASSET+"playmate-heartbeat-soft.wav");heartAudio.preload="auto";heartAudio.load();}
  if(beat.age>125||lastBeat===beat.index)return;lastBeat=beat.index;const a=heartAudio;try{a.currentTime=Math.max(0,beat.age/1000);a.volume=beat.gain;void a.play().catch(()=>{});}catch{}
 }
 function removeOverlay(){stopHeart();root?.remove();root=veil=toy=portrait=null;renderKey=null;stopCue();}

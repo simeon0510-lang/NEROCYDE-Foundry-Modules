@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.19
+
+- **Eldritch Horror 0.8.2:** replaced Playmate heartbeat with a clear, softer two-thud sound with reduced sub-bass and peak headroom. The variable tempo, adjustable volume and synchronized residual screen pulse are unchanged.
+
 ## v0.1.18
 
 - **Eldritch Horror 0.8.1:** fixed Playmate re-spawn after clearing an encounter (Foundry merges nested flags). Selecting a target in the Spawn picker now immediately selects that token for GM preview, and a GM-only test choice is available even for player-owned characters. The private recipient remains unchanged. Verified through the actual Foundry v14 Spawn UI.
