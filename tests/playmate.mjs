@@ -60,7 +60,7 @@ const {withEntityOperation}=await import("../modules/true-eldritch-horror-entiti
 const {spawnPlaymate,clearPlaymate,refreshPlaymate}=await import("../modules/true-eldritch-horror-entities/scripts/playmate.mjs");
 const makeScene=id=>({id,tokens:new Map()});
 const a=makeScene("a"),b=makeScene("b"),setCalls=[];
-const linked={id:"linked-transfer",flags:{},testUserPermission:(u,l)=>l==="OWNER"&&u.id===p.id,async setFlag(id,key,value){this.flags[id]??={};this.flags[id][key]=value;setCalls.push([id,key,value]);}};
+const linked={id:"linked-transfer",flags:{},testUserPermission:(u,l)=>l==="OWNER"&&u.id===p.id,async setFlag(id,key,value){this.flags[id]??={};this.flags[id][key]={...this.flags[id][key],...value};setCalls.push([id,key,value]);}};
 const one={id:"one",parent:a,level:"floor",actorLink:true,actor:linked,hidden:false};
 const two={...one,id:"two",parent:b};
 a.tokens.set(one.id,one);b.tokens.set(two.id,two);
@@ -111,3 +111,13 @@ linked.flags[ID][PLAYMATE_FLAG]=makeEncounter(one,p.id,{delay:1,spin:1,reveal:1,
 game.time.serverTime=start;refreshPlaymate();refreshPlaymate();assert.equal(clockUpdates,1);
 game.time.serverTime=start+3001;refreshPlaymate();refreshPlaymate();assert.equal(clockUpdates,2);
 console.log("PASS: malformed settings, linked transfer, stale scene and deleted-token guards, queued spawn/clear isolation, clock-driven compendium refresh.");
+
+// Foundry retains absent nested flag keys on setFlag. A fresh encounter must
+// explicitly overwrite clearedAt or every later spawn is already expired.
+canvas.scene=a;game.time.serverTime=start+5000;
+linked.flags[ID][PLAYMATE_FLAG]={...makeEncounter(one,p.id,{},start,()=>.9,"previous"),clearedAt:start+100};
+assert.equal(await spawnPlaymate(one,p.id,{}),true);
+assert.equal(readEncounter(one).clearedAt,null);
+assert.equal(playmatePhase(readEncounter(one),game.time.serverTime).stage,"waiting");
+assert.equal(isPlaymateStunned(one,game.time.serverTime),true);
+console.log("PASS: restart restores waiting animation after deep-merged clear flag.");

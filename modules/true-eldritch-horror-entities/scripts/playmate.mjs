@@ -29,7 +29,8 @@ function options(){
  for(const t of canvas.scene?.tokens?.contents??[]){
   if(!isCurrent(t))continue;
   const owners=(game.users?.contents??[]).filter(u=>!u.isGM&&t.actor?.testUserPermission?.(u,"OWNER"));
-  if(!owners.length){rows.push({t,userId:null,name:t.name+" (GM test)"});continue;}
+  // The GM must be able to test the full sequence even for player-owned actors.
+  rows.push({t,userId:null,name:t.name+" (GM test)"});
   owners.sort((a,b)=>Number(b.active)-Number(a.active)||Number(b.character?.id===t.actor?.id)-Number(a.character?.id===t.actor?.id));
   for(const u of owners)rows.push({t,userId:u.id,name:t.name+" ("+u.name+")"});
  }
@@ -65,7 +66,12 @@ export function showPlaymateTargets(root){
   b.addEventListener("focus",()=>highlightTarget(row.t));b.addEventListener("blur",clearTargetHighlight);
   b.addEventListener("click",async()=>{
    b.disabled=true;clearTargetHighlight();
-   try{const settings=readForm(root);await game.settings.set(ID,SETTING,settings);const started=await spawnPlaymate(row.t,row.userId,settings);if(status)status.textContent=tr(started?"Started":"Failed");if(started){list.hidden=true;list.replaceChildren();}else b.disabled=false;}
+   try{const settings=readForm(root);await game.settings.set(ID,SETTING,settings);const started=await spawnPlaymate(row.t,row.userId,settings);if(status)status.textContent=tr(started?"Started":"Failed");if(started){
+    // Select the exact target at the UI entry point so GM preview is visible immediately.
+    // This does not change the encounter recipient or expose it to another player.
+    if(isCurrent(row.t))row.t.object?.control?.({releaseOthers:true});
+    refreshPlaymate();list.hidden=true;list.replaceChildren();
+   }else b.disabled=false;}
    catch(e){console.warn("Playmate spawn",e);if(status)status.textContent=tr("Failed");b.disabled=false;}
   });
   list.append(b);

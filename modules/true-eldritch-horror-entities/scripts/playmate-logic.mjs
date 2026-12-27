@@ -10,7 +10,8 @@ export function flagHolder(token){return token?.actorLink&&token.actor?token.act
 export function readEncounter(token){const doc=flagHolder(token);return doc?.flags?.[ID]?.[PLAYMATE_FLAG]??null;}
 export function makeEncounter(target,userId,settings,at=Date.now(),random=Math.random,id=globalThis.crypto?.randomUUID?.()??String(at)) {
  const outcome=random()<.5?"top":"ball";
- return {id,outcome,userId:userId??null,tokenId:target.id,actorId:target.actorLink?target.actor?.id??null:null,at,settings:normalizeSettings(settings)};
+ // Foundry merges nested flag objects. Explicitly reset the previous clear marker.
+ return {id,outcome,userId:userId??null,tokenId:target.id,actorId:target.actorLink?target.actor?.id??null:null,at,clearedAt:null,settings:normalizeSettings(settings)};
 }
 const fraction=(n,d)=>Math.max(0,Math.min(1,d>0?n/d:1));
 export function playmatePhase(encounter,now=Date.now()){

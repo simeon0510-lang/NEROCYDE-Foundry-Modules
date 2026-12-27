@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.18
+
+- **Eldritch Horror 0.8.1:** fixed Playmate re-spawn after clearing an encounter (Foundry merges nested flags). Selecting a target in the Spawn picker now immediately selects that token for GM preview, and a GM-only test choice is available even for player-owned characters. The private recipient remains unchanged. Verified through the actual Foundry v14 Spawn UI.
+
 ## v0.1.17
 
 - **Eldritch Horror:** added The Playmate, a GM-triggered private encounter with two random outcomes, isolated owner-only visuals and audio, linked-actor persistence and manual effect clearing. Added the illustrated searchable six-per-page compendium, current-scene entity list and expandable, balanced settings dossiers for every monster. Fixed late-render position handling so the dossier settings never collapse after opening.
